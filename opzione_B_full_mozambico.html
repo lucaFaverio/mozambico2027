@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opzione B · Full Mozambico mare + safari</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#1b2350;--bg2:#222c62;--ink:#eef1ff;--mute:#9aa5d6;--line:rgba(220,228,255,.55);--soft:rgba(220,228,255,.16);--accent:#6fd0ff;
+--road:#ffd60a;--jeep:#ff8c42;--boat:#00f5d4;--flight:#ffffff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Montserrat","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{height:72px;padding:12px 22px;background:linear-gradient(90deg,#1b2350,#26306b);border-bottom:1px solid var(--soft);display:flex;gap:24px;align-items:center}
+header h1{font-size:20px;margin:0;letter-spacing:.06em;text-transform:uppercase;font-weight:800}
+header .sub{color:var(--accent);font-size:13px;margin-top:2px}
+.kpis{display:flex;gap:22px;margin-left:auto}
+.kpi{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.kpi b{display:block;font-size:15px;color:var(--ink);letter-spacing:0;text-transform:none;font-weight:700}
+main{display:grid;grid-template-columns:minmax(0,1fr) 460px;height:calc(100% - 72px)}
+#map{height:100%;min-height:340px;background:#0f2a2f}
+.tint{filter:sepia(1) hue-rotate(140deg) saturate(1.6) brightness(.95) contrast(1.05)}
+aside{overflow:auto;background:linear-gradient(180deg,var(--bg),var(--bg2))}
+.nav{position:sticky;top:0;z-index:5;background:rgba(27,35,80,.96);backdrop-filter:blur(4px);padding:12px 22px;border-bottom:1px solid var(--soft);display:flex;gap:8px;align-items:center}
+.nav button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:2px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12px;letter-spacing:.05em}
+.nav button:hover{background:var(--soft)}
+.nav .pos{font-size:12px;color:var(--mute);margin-left:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:10px 22px 0;font-size:11px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.day{display:grid;grid-template-columns:78px 1fr;gap:12px;margin:18px 22px;cursor:pointer}
+.dnum{text-align:center;padding-top:14px}
+.dnum small{display:block;font-size:11px;letter-spacing:.15em;color:var(--mute)}
+.dnum b{display:block;font-size:30px;line-height:1.05;color:var(--accent);font-weight:800}
+.dnum .dt{font-size:11px;color:var(--mute);margin-top:4px;line-height:1.3}
+.dnum .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-top:6px}
+.box{border:1px solid var(--line);border-radius:2px;position:relative;padding:22px 14px 6px;transition:border-color .15s,background .15s}
+.box .ic{position:absolute;top:-13px;left:14px;background:var(--bg);padding:0 6px;color:var(--ink)}
+.day:hover .box{background:rgba(255,255,255,.03)}
+.day.active .box{border-color:var(--accent);background:rgba(111,208,255,.07)}
+.day.active .box .ic{color:var(--accent)}
+.box h3{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:.02em}
+.sec{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--soft);font-size:12.5px;line-height:1.45}
+.sec svg{width:16px;height:16px;stroke:var(--accent);fill:none;stroke-width:1.6;margin-top:1px}
+.sec .lab{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.sec .none{color:var(--mute)}
+.sec b{font-weight:700}
+.sec .note{color:var(--mute)}
+.sec ol{margin:0;padding-left:16px}
+.sec li{margin:1px 0}
+.tag{font-size:10px;border:1px solid;border-radius:2px;padding:0 4px;margin-left:4px;letter-spacing:.04em;vertical-align:1px}
+.tag.inc{color:#80ed99;border-color:rgba(128,237,153,.5)}.tag.opt{color:#ffd166;border-color:rgba(255,209,102,.5)}.tag.note{color:var(--mute);border-color:var(--soft)}
+.mode{font-size:10px;border-radius:2px;padding:0 5px;margin-right:4px;color:#111;font-weight:700;letter-spacing:.04em}
+details{margin:8px 22px 28px;border:1px solid var(--line);border-radius:2px;padding:12px 14px;font-size:12.5px;line-height:1.5}
+details summary{cursor:pointer;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+details ul{padding-left:18px}
+.pinwrap{position:relative}
+.pin{color:#111;border:3px solid #0f1a33;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 14px 2px var(--c);transition:transform .15s}
+.pin.on{transform:scale(1.3)}
+.pinname{position:absolute;left:42px;top:7px;background:rgba(15,26,51,.9);color:#fff;border-radius:2px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap;border-left:3px solid var(--c)}
+.pin.small{width:16px;height:16px;background:#0f1a33;border:3px solid var(--boat);box-shadow:0 0 10px var(--boat)}
+.plane svg{width:30px;height:30px;filter:drop-shadow(0 0 4px rgba(255,255,255,.7))}
+.leaflet-tooltip{background:#0f1a33;color:#fff;border:1px solid var(--line);border-radius:2px}
+.leaflet-tooltip-top:before{border-top-color:#0f1a33}
+.leaflet-container a{color:var(--accent)}
+.leaflet-control-attribution{background:rgba(15,26,51,.75)!important;color:#aab}
+@media (max-width:860px){header{height:auto;flex-wrap:wrap}.kpis{margin-left:0;flex-wrap:wrap}main{grid-template-columns:1fr;height:auto}#map{height:48vh}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Opzione B · Full Mozambico mare + safari</h1><div class="sub">Viaggio privato su misura · Beira → Gorongosa → Vilankulos → Tofo → Maputo</div></div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<main>
+  <div id="map"></div>
+  <aside>
+    <div class="nav"><button id="prev">◀ PREC.</button><button id="next">SUCC. ▶</button><button id="all">TUTTO IL VIAGGIO</button><span class="pos" id="pos"></span></div>
+    <div class="legend"><span><i style="border-color:var(--road)"></i>strada</span><span><i style="border-color:var(--jeep)"></i>4x4</span><span><i style="border-color:var(--boat);border-top-style:dashed"></i>barca</span><span><i style="border-color:var(--flight);border-top-style:dotted"></i>volo (escluso)</span></div>
+    <div id="days"></div>
+    <details><summary>Incluso / escluso e note</summary><div id="info"></div></details>
+  </aside>
+</main>
+<script>
+const D={"places": {"beira": {"n": 1, "name": "Beira", "c": [-19.84, 34.84], "nights": "1 notte", "color": "#f43f5e"}, "gorongosa": {"n": 2, "name": "Parco Gorongosa (Chitengo)", "short": "Gorongosa", "c": [-18.98, 34.35], "nights": "2 notti", "color": "#a3e635"}, "vilankulos": {"n": 3, "name": "Vilankulos", "c": [-21.99, 35.31], "nights": "5 notti", "color": "#818cf8"}, "bazaruto": {"name": "Isola di Bazaruto", "c": [-21.83, 35.48], "kind": "excursion"}, "benguerra": {"name": "Isola di Benguerra", "c": [-21.86, 35.43], "kind": "excursion"}, "santacarolina": {"name": "Santa Carolina (facoltativa)", "c": [-21.615, 35.34], "kind": "excursion"}, "magaruque": {"name": "Magaruque (facoltativa)", "c": [-21.96, 35.42], "kind": "excursion"}, "govuro": {"name": "Fiume Govuro – canoe safari (facoltativo)", "c": [-21.55, 35.15], "kind": "excursion"}, "tofo": {"n": 4, "name": "Tofo", "c": [-23.85, 35.54], "nights": "3 notti", "color": "#38bdf8"}, "chidenguele": {"n": 5, "name": "Chidenguele", "c": [-24.92, 34.19], "nights": "1 notte", "color": "#34d399"}, "maputo": {"n": 6, "name": "Maputo", "c": [-25.97, 32.57], "nights": "1 notte", "color": "#e879f9"}}, "days": [{"n": 1, "when": "dom 27 giugno 2027", "title": "Arrivo a Beira", "place": "beira", "legs": [{"mode": "flight", "icon": "✈️", "from": "Milano", "to": "Beira (via Addis Abeba)", "time": "circa 14–16 h con scalo", "km": null, "path": [[-17.4, 36.9], "beira"], "note": "Volo escluso dalla quota (Ethiopian via Addis Abeba)"}], "stay": "Sena Hotel · <span>pernottamento e colazione</span>", "acts": [["Transfer privato aeroporto → hotel", "inc"]]}, {"n": 2, "when": "lun 28 giugno", "title": "Beira → Parco Gorongosa", "place": "gorongosa", "legs": [{"mode": "road", "icon": "🚐", "from": "Beira", "to": "Gorongosa", "time": "circa 4 h", "km": "~210 km", "path": [[-19.84, 34.84], [-19.822, 34.85], [-19.804, 34.863], [-19.785, 34.877], [-19.765, 34.881], [-19.748, 34.871], [-19.739, 34.853], [-19.735, 34.833], [-19.726, 34.815], [-19.713, 34.799], [-19.699, 34.785], [-19.678, 34.779], [-19.657, 34.771], [-19.642, 34.756], [-19.621, 34.747], [-19.6, 34.741], [-19.581, 34.734], [-19.573, 34.716], [-19.569, 34.694], [-19.562, 34.675], [-19.556, 34.656], [-19.543, 34.64], [-19.525, 34.625], [-19.51, 34.611], [-19.499, 34.595], [-19.486, 34.579], [-19.47, 34.563], [-19.454, 34.549], [-19.446, 34.53], [-19.44, 34.51], [-19.431, 34.488], [-19.419, 34.462], [-19.411, 34.443], [-19.398, 34.428], [-19.386, 34.412], [-19.373, 34.395], [-19.36, 34.379], [-19.348, 34.36], [-19.341, 34.34], [-19.333, 34.321], [-19.325, 34.302], [-19.315, 34.282], [-19.306, 34.263], [-19.296, 34.243], [-19.285, 34.225], [-19.271, 34.21], [-19.26, 34.19], [-19.253, 34.171], [-19.25, 34.151], [-19.247, 34.131], [-19.239, 34.112], [-19.235, 34.092], [-19.23, 34.072], [-19.237, 34.047], [-19.243, 34.028], [-19.236, 34.006], [-19.231, 33.983], [-19.224, 33.964], [-19.212, 33.947], [-19.201, 33.965], [-19.2, 33.986], [-19.187, 34.002], [-19.17, 34.014], [-19.15, 34.016], [-19.136, 34.03], [-19.117, 34.041], [-19.098, 34.046], [-19.077, 34.047], [-19.062, 34.06], [-19.046, 34.073], [-19.025, 34.079], [-19.005, 34.085], [-18.988, 34.097], [-18.969, 34.108], [-18.954, 34.122], [-18.937, 34.132], [-18.942, 34.152], [-18.955, 34.169], [-18.978, 34.179], [-18.99, 34.196], [-19.005, 34.21], [-19.005, 34.231], [-19.009, 34.251], [-19.009, 34.271], [-19.003, 34.292], [-18.992, 34.316], [-18.987, 34.336], [-18.98, 34.35]], "note": "Bus privato da 14 posti"}], "stay": "Montebelo Gorongosa Lodge & Safari · <span>2 notti, pernottamento e colazione, in lodge (niente tende)</span>", "acts": [["Safari pomeridiano", "inc"], ["Ingresso parco 20 $ a persona a notte, da pagare in loco", "note"]]}, {"n": 3, "when": "mar 29 giugno", "title": "Safari a Gorongosa", "place": "gorongosa", "acts": [["Safari mattutino e pomeridiano (in totale 3 safari: 1 mattina + 2 pomeriggi)", "inc"], ["Il parco più bello del Mozambico, ci sono anche felini", null]]}, {"n": 4, "when": "mer 30 giugno", "title": "Gorongosa → Vilankulos", "place": "vilankulos", "legs": [{"mode": "jeep", "icon": "🚙", "from": "Gorongosa", "to": "Vilankulos", "time": "circa 11 h (stima dell'agente)", "km": "~475 km", "path": [[-18.98, 34.35], [-18.99, 34.332], [-18.994, 34.309], [-19.004, 34.288], [-19.009, 34.267], [-19.006, 34.244], [-19.006, 34.224], [-19.003, 34.205], [-18.984, 34.191], [-18.972, 34.174], [-18.951, 34.168], [-18.94, 34.151], [-18.947, 34.131], [-18.959, 34.115], [-18.977, 34.104], [-18.991, 34.089], [-19.011, 34.083], [-19.029, 34.075], [-19.05, 34.07], [-19.066, 34.057], [-19.083, 34.046], [-19.103, 34.044], [-19.123, 34.041], [-19.137, 34.027], [-19.154, 34.015], [-19.176, 34.012], [-19.191, 33.998], [-19.201, 33.981], [-19.201, 33.958], [-19.204, 33.938], [-19.217, 33.923], [-19.236, 33.914], [-19.259, 33.911], [-19.269, 33.893], [-19.28, 33.876], [-19.295, 33.862], [-19.313, 33.852], [-19.326, 33.837], [-19.336, 33.819], [-19.355, 33.806], [-19.375, 33.803], [-19.393, 33.812], [-19.411, 33.822], [-19.431, 33.82], [-19.451, 33.83], [-19.469, 33.838], [-19.489, 33.844], [-19.51, 33.844], [-19.532, 33.839], [-19.549, 33.851], [-19.562, 33.867], [-19.581, 33.861], [-19.599, 33.852], [-19.62, 33.854], [-19.64, 33.86], [-19.658, 33.872], [-19.679, 33.874], [-19.699, 33.875], [-19.721, 33.872], [-19.739, 33.863], [-19.754, 33.849], [-19.772, 33.838], [-19.791, 33.828], [-19.811, 33.823], [-19.827, 33.811], [-19.844, 33.799], [-19.861, 33.789], [-19.878, 33.801], [-19.892, 33.816], [-19.915, 33.818], [-19.934, 33.827], [-19.953, 33.822], [-19.971, 33.812], [-19.989, 33.822], [-20.004, 33.836], [-20.024, 33.843], [-20.043, 33.846], [-20.063, 33.863], [-20.081, 33.872], [-20.105, 33.868], [-20.123, 33.878], [-20.138, 33.893], [-20.153, 33.907], [-20.174, 33.91], [-20.195, 33.908], [-20.216, 33.913], [-20.24, 33.918], [-20.271, 33.912], [-20.303, 33.916], [-20.329, 33.92], [-20.351, 33.928], [-20.373, 33.934], [-20.392, 33.939], [-20.409, 33.954], [-20.425, 33.967], [-20.456, 33.979], [-20.506, 33.991], [-20.532, 33.999], [-20.566, 34.01], [-20.592, 34.026], [-20.61, 34.039], [-20.634, 34.054], [-20.645, 34.07], [-20.659, 34.084], [-20.679, 34.098], [-20.695, 34.112], [-20.718, 34.132], [-20.736, 34.143], [-20.755, 34.158], [-20.771, 34.171], [-20.79, 34.185], [-20.806, 34.201], [-20.823, 34.216], [-20.838, 34.23], [-20.861, 34.247], [-20.876, 34.26], [-20.891, 34.277], [-20.901, 34.295], [-20.919, 34.317], [-20.934, 34.331], [-20.948, 34.352], [-20.962, 34.375], [-20.986, 34.407], [-20.995, 34.428], [-21.006, 34.45], [-21.023, 34.477], [-21.032, 34.495], [-21.049, 34.509], [-21.064, 34.525], [-21.079, 34.54], [-21.103, 34.556], [-21.125, 34.563], [-21.145, 34.568], [-21.162, 34.579], [-21.184, 34.61], [-21.193, 34.629], [-21.2, 34.648], [-21.211, 34.668], [-21.222, 34.686], [-21.236, 34.701], [-21.255, 34.719], [-21.272, 34.733], [-21.289, 34.752], [-21.299, 34.77], [-21.307, 34.789], [-21.326, 34.809], [-21.342, 34.825], [-21.358, 34.848], [-21.368, 34.865], [-21.377, 34.883], [-21.397, 34.911], [-21.409, 34.926], [-21.428, 34.957], [-21.443, 34.978], [-21.477, 35.013], [-21.499, 35.034], [-21.514, 35.049], [-21.533, 35.058], [-21.554, 35.065], [-21.573, 35.071], [-21.593, 35.077], [-21.614, 35.082], [-21.644, 35.094], [-21.664, 35.096], [-21.684, 35.092], [-21.704, 35.094], [-21.724, 35.096], [-21.744, 35.1], [-21.767, 35.109], [-21.786, 35.116], [-21.808, 35.119], [-21.829, 35.112], [-21.849, 35.103], [-21.873, 35.098], [-21.894, 35.099], [-21.916, 35.102], [-21.936, 35.11], [-21.954, 35.123], [-21.973, 35.13], [-21.991, 35.139], [-21.995, 35.16], [-21.998, 35.182], [-22.003, 35.204], [-22.005, 35.228], [-21.994, 35.253], [-21.997, 35.273], [-21.999, 35.294], [-21.99, 35.31]], "note": "La tappa più impegnativa: 2 taxi 4x4 chiusi, 4 persone per auto, strada con buche e rallentamenti"}], "stay": "Vila do Paraiso, villa privata con piscina vista mare e maggiordomo · <span>5 notti, solo pernottamento (pasti a vostra cura)</span>", "acts": [["Arrivo e incontro con Marina, la referente in loco", null]]}, {"n": 5, "when": "gio 1 luglio", "title": "Isola di Bazaruto", "place": "vilankulos", "focus": ["vilankulos", "bazaruto", "benguerra"], "legs": [{"mode": "boat", "icon": "🚤", "from": "Vilankulos", "to": "Bazaruto", "time": "circa 1 h di barca", "km": null, "path": ["vilankulos", "bazaruto"], "note": null}, {"mode": "boat", "icon": "🚤", "from": "Bazaruto", "to": "Benguerra → Vilankulos", "time": "circa 1 h, rientro verso le 16", "km": null, "path": ["bazaruto", "benguerra", "vilankulos"], "note": null}], "acts": [["Giornata intera a Bazaruto: dune dorate, snorkeling sul reef, pranzo di pesce sotto il tendone, ultimo bagno a Benguerra", "inc"], ["Il giorno esatto si concorda in loco", "note"]]}, {"n": 6, "when": "ven 2 luglio", "title": "Cultural tour a Vilankulos", "place": "vilankulos", "acts": [["Mercato, capulane, mestieri locali, scuola primaria, danze e pranzo tipico", "inc"], ["Sarto: abiti e borse con le stoffe comprate, pronti in 1–3 giorni", "opt"]]}, {"n": 7, "when": "sab 3 luglio", "title": "Giornata libera: isole o elicottero", "place": "vilankulos", "focus": ["vilankulos", "santacarolina", "magaruque"], "legs": [{"mode": "boat", "icon": "🚤", "from": "Vilankulos", "to": "Santa Carolina", "time": "circa 1 h 30 di barca", "km": null, "path": ["vilankulos", "santacarolina"], "note": "Facoltativa, 135 € (consigliata: tartarughe e hotel di Bob Dylan)"}], "acts": [["Santa Carolina: 135 €", "opt"], ["Magaruque: 90 € (1 h di barca)", "opt"], ["Elicottero sull'arcipelago: 1.100 € per volo da 30 min per 1–3 persone", "opt"]]}, {"n": 8, "when": "dom 4 luglio", "title": "Giornata libera: canoa e relax", "place": "vilankulos", "focus": ["vilankulos", "govuro"], "legs": [{"mode": "road", "icon": "🚐", "from": "Vilankulos", "to": "fiume Govuro", "time": "circa 45 min in auto", "km": null, "path": ["vilankulos", "govuro"], "note": "Canoe safari facoltativo, partenza 15:30, rientro 19:00"}], "acts": [["Canoe safari tra le ninfee al tramonto: 70 €, +15 € con cena e falò", "opt"], ["Passeggiata a cavallo sulla spiaggia: 80 €", "opt"], ["Pesce fresco dai pescatori e cena in villa", null]]}, {"n": 9, "when": "lun 5 luglio", "title": "Vilankulos → Tofo", "place": "tofo", "legs": [{"mode": "road", "icon": "🚐", "from": "Vilankulos", "to": "Tofo", "time": "circa 5 h", "km": "~310 km", "path": [[-21.99, 35.31], [-21.999, 35.292], [-21.997, 35.271], [-22.003, 35.232], [-22.004, 35.208], [-21.998, 35.188], [-21.996, 35.167], [-21.996, 35.147], [-22.015, 35.158], [-22.035, 35.162], [-22.056, 35.157], [-22.074, 35.145], [-22.094, 35.139], [-22.117, 35.131], [-22.135, 35.123], [-22.153, 35.114], [-22.183, 35.111], [-22.204, 35.112], [-22.225, 35.109], [-22.245, 35.109], [-22.265, 35.114], [-22.286, 35.113], [-22.304, 35.106], [-22.327, 35.097], [-22.349, 35.092], [-22.38, 35.103], [-22.417, 35.099], [-22.442, 35.096], [-22.465, 35.094], [-22.492, 35.096], [-22.513, 35.097], [-22.534, 35.1], [-22.556, 35.105], [-22.598, 35.117], [-22.625, 35.122], [-22.686, 35.133], [-22.713, 35.137], [-22.732, 35.145], [-22.761, 35.152], [-22.795, 35.164], [-22.814, 35.171], [-22.837, 35.176], [-22.86, 35.182], [-22.881, 35.187], [-22.901, 35.192], [-22.921, 35.197], [-22.941, 35.203], [-22.961, 35.211], [-22.981, 35.224], [-22.998, 35.235], [-23.02, 35.25], [-23.044, 35.26], [-23.063, 35.269], [-23.082, 35.277], [-23.103, 35.285], [-23.122, 35.292], [-23.143, 35.301], [-23.162, 35.311], [-23.18, 35.321], [-23.197, 35.332], [-23.214, 35.343], [-23.231, 35.356], [-23.249, 35.368], [-23.269, 35.374], [-23.289, 35.377], [-23.309, 35.377], [-23.329, 35.383], [-23.348, 35.38], [-23.368, 35.376], [-23.388, 35.379], [-23.408, 35.383], [-23.429, 35.382], [-23.455, 35.38], [-23.48, 35.381], [-23.503, 35.388], [-23.526, 35.384], [-23.547, 35.379], [-23.564, 35.367], [-23.58, 35.355], [-23.594, 35.341], [-23.616, 35.339], [-23.637, 35.339], [-23.657, 35.34], [-23.67, 35.322], [-23.708, 35.307], [-23.728, 35.303], [-23.762, 35.287], [-23.785, 35.27], [-23.802, 35.283], [-23.816, 35.302], [-23.828, 35.318], [-23.839, 35.335], [-23.854, 35.348], [-23.873, 35.34], [-23.887, 35.325], [-23.904, 35.314], [-23.919, 35.302], [-23.94, 35.297], [-23.96, 35.294], [-23.979, 35.288], [-24.001, 35.288], [-24.023, 35.28], [-24.039, 35.294], [-24.05, 35.317], [-24.038, 35.335], [-24.018, 35.342], [-23.988, 35.366], [-23.971, 35.381], [-23.954, 35.392], [-23.935, 35.4], [-23.916, 35.403], [-23.897, 35.41], [-23.88, 35.42], [-23.884, 35.441], [-23.886, 35.463], [-23.88, 35.482], [-23.861, 35.49], [-23.845, 35.501], [-23.852, 35.52], [-23.86, 35.539], [-23.849, 35.542]], "note": "Bus privato"}], "stay": "Kumba Lodge, bungalow vista oceano sulla spiaggia · <span>3 notti, pernottamento e colazione</span>", "acts": [["Yoga al mattino, piscina sulla spiaggia", null]]}, {"n": 10, "when": "mar 6 luglio", "title": "Tofo: oceano", "place": "tofo", "acts": [["Ocean Safari in gommone: balene (giugno–settembre), squalo balena, mante, delfini", "opt"], ["Diving in oceano (per esperti)", "opt"], ["Lezione di surf", "opt"]]}, {"n": 11, "when": "mer 7 luglio", "title": "Tofo: villaggi e tramonto", "place": "tofo", "acts": [["Quad attraverso i villaggi rurali fino al tramonto sulla laguna", "opt"], ["Massaggi o cavallo in spiaggia", "opt"]]}, {"n": 12, "when": "gio 8 luglio", "title": "Tofo → Chidenguele", "place": "chidenguele", "legs": [{"mode": "road", "icon": "🚐", "from": "Tofo", "to": "Chidenguele", "time": "circa 3 h 30", "km": "~220 km", "path": [[-23.849, 35.542], [-23.853, 35.522], [-23.845, 35.503], [-23.861, 35.49], [-23.879, 35.482], [-23.886, 35.463], [-23.884, 35.443], [-23.88, 35.423], [-23.896, 35.41], [-23.914, 35.403], [-23.934, 35.4], [-23.953, 35.393], [-23.97, 35.381], [-23.986, 35.368], [-24.012, 35.345], [-24.032, 35.341], [-24.048, 35.329], [-24.07, 35.316], [-24.09, 35.313], [-24.108, 35.306], [-24.098, 35.281], [-24.128, 35.235], [-24.144, 35.219], [-24.183, 35.213], [-24.216, 35.21], [-24.241, 35.217], [-24.259, 35.227], [-24.278, 35.237], [-24.298, 35.229], [-24.321, 35.218], [-24.341, 35.208], [-24.361, 35.199], [-24.379, 35.19], [-24.392, 35.173], [-24.395, 35.152], [-24.406, 35.128], [-24.416, 35.111], [-24.424, 35.092], [-24.434, 35.072], [-24.445, 35.055], [-24.459, 35.039], [-24.476, 35.027], [-24.492, 35.014], [-24.508, 34.997], [-24.514, 34.978], [-24.529, 34.952], [-24.539, 34.935], [-24.542, 34.908], [-24.543, 34.888], [-24.571, 34.84], [-24.585, 34.817], [-24.597, 34.794], [-24.618, 34.779], [-24.635, 34.768], [-24.673, 34.751], [-24.702, 34.746], [-24.708, 34.726], [-24.705, 34.703], [-24.699, 34.678], [-24.691, 34.649], [-24.687, 34.63], [-24.681, 34.605], [-24.674, 34.578], [-24.679, 34.556], [-24.687, 34.534], [-24.696, 34.509], [-24.705, 34.485], [-24.721, 34.448], [-24.735, 34.42], [-24.745, 34.397], [-24.758, 34.372], [-24.771, 34.347], [-24.783, 34.325], [-24.793, 34.307], [-24.812, 34.286], [-24.829, 34.271], [-24.85, 34.254], [-24.879, 34.227], [-24.908, 34.202], [-24.92, 34.19]], "note": "Tappa per spezzare il viaggio verso Maputo"}], "stay": "Naara Eco-Lodge & Spa · <span>1 notte, pernottamento e colazione</span>"}, {"n": 13, "when": "ven 9 luglio", "title": "Chidenguele → Maputo", "place": "maputo", "legs": [{"mode": "road", "icon": "🚐", "from": "Chidenguele", "to": "Maputo", "time": "circa 4–5 h", "km": "~280 km", "path": [[-24.92, 34.19], [-24.908, 34.174], [-24.908, 34.148], [-24.91, 34.125], [-24.916, 34.106], [-24.924, 34.083], [-24.924, 34.057], [-24.926, 34.036], [-24.936, 34.018], [-24.947, 33.997], [-24.966, 33.983], [-24.983, 33.972], [-24.991, 33.953], [-24.993, 33.932], [-24.984, 33.914], [-24.983, 33.894], [-24.986, 33.874], [-24.992, 33.854], [-24.996, 33.834], [-25.001, 33.813], [-25.016, 33.799], [-25.023, 33.778], [-25.028, 33.759], [-25.035, 33.74], [-25.04, 33.72], [-25.054, 33.704], [-25.057, 33.684], [-25.057, 33.664], [-25.048, 33.645], [-25.031, 33.634], [-25.015, 33.622], [-25.008, 33.603], [-25.001, 33.584], [-24.994, 33.563], [-24.981, 33.549], [-24.967, 33.533], [-24.959, 33.515], [-24.955, 33.495], [-24.95, 33.475], [-24.944, 33.453], [-24.939, 33.433], [-24.933, 33.412], [-24.925, 33.384], [-24.932, 33.364], [-24.94, 33.345], [-24.951, 33.317], [-24.95, 33.296], [-24.95, 33.271], [-24.951, 33.25], [-24.952, 33.228], [-24.967, 33.213], [-24.984, 33.194], [-24.999, 33.172], [-25.008, 33.152], [-25.015, 33.132], [-25.023, 33.114], [-25.029, 33.094], [-25.04, 33.077], [-25.051, 33.059], [-25.06, 33.041], [-25.061, 33.021], [-25.062, 33], [-25.067, 32.98], [-25.067, 32.958], [-25.067, 32.938], [-25.068, 32.918], [-25.077, 32.894], [-25.074, 32.872], [-25.077, 32.852], [-25.094, 32.834], [-25.11, 32.821], [-25.128, 32.811], [-25.151, 32.807], [-25.171, 32.813], [-25.188, 32.823], [-25.207, 32.829], [-25.227, 32.834], [-25.242, 32.848], [-25.25, 32.868], [-25.271, 32.864], [-25.288, 32.851], [-25.308, 32.836], [-25.324, 32.824], [-25.342, 32.812], [-25.363, 32.811], [-25.383, 32.809], [-25.404, 32.807], [-25.41, 32.786], [-25.41, 32.765], [-25.411, 32.744], [-25.422, 32.726], [-25.439, 32.709], [-25.453, 32.694], [-25.467, 32.68], [-25.48, 32.663], [-25.498, 32.654], [-25.519, 32.658], [-25.539, 32.661], [-25.56, 32.664], [-25.581, 32.667], [-25.601, 32.67], [-25.62, 32.675], [-25.641, 32.676], [-25.662, 32.671], [-25.682, 32.666], [-25.7, 32.658], [-25.72, 32.662], [-25.737, 32.673], [-25.747, 32.655], [-25.754, 32.636], [-25.769, 32.621], [-25.779, 32.603], [-25.787, 32.585], [-25.806, 32.574], [-25.826, 32.57], [-25.846, 32.569], [-25.866, 32.566], [-25.886, 32.566], [-25.907, 32.566], [-25.926, 32.558], [-25.942, 32.572], [-25.963, 32.572], [-25.97, 32.57]], "note": null}], "stay": "Montebelo Girassol Maputo Hotel · <span>1 notte, pernottamento e colazione</span>", "acts": [["Mezza giornata di visita con guida in inglese (chiesa, mercato centrale)", "inc"], ["Mercato dell'artigianato, con ristorantino italiano", "opt"]]}, {"n": 14, "when": "sab 10 luglio", "title": "Partenza da Maputo", "place": "maputo", "checkout": true, "legs": [{"mode": "flight", "icon": "✈️", "from": "Maputo", "to": "Milano", "time": "circa 15–17 h con scalo", "km": null, "path": ["maputo", [-24.9, 31.1]], "note": "Volo escluso dalla quota"}], "acts": [["Transfer in aeroporto", "inc"]]}], "info": "<p><b>Incluso:</b> transfer privati (bus da 14 posti e 2 taxi 4x4), 13 notti (colazione inclusa tranne alla villa), 3 safari a Gorongosa, giornata a Bazaruto con pranzo, cultural tour con pranzo e danze, mezza giornata a Maputo con guida, assistenza dell'agenzia.</p>\n<p><b>Escluso:</b> voli, assicurazione (da fare per conto vostro), ingresso al parco Gorongosa (20 $ a persona a notte, quindi 40 $), visto online (48 $), pasti non indicati, attività extra, mance.</p>\n<p><b>Possibile aggiunta:</b> 1 notte alla Riserva degli Elefanti, circa +500 € (sconsigliata dall'agente).</p><p><b>Escursioni facoltative a Vilankulos</b> (listino Bazaruto Incoming Agency, a persona):</p>\n<ul><li>Bazaruto: 120 € (min. 4)</li><li>Magaruque: 90 € (min. 4)</li><li>Santa Carolina: 135 € (min. 5)</li>\n<li>Canoe safari sul fiume Govuro: 70 €, +15 € con cena e falò</li><li>Passeggiata a cavallo: 80 €</li>\n<li>Giro città: 33–40 € (gruppo min. 8 con pranzo e danze: 50 €)</li><li>Pesca d'altura: 780 € a barca (max 4)</li>\n<li>Elicottero: 1.100 € a volo da 30 min per 1–3 persone, +30 € tasse aeroportuali</li></ul>\n<p>I tempi di percorrenza sono indicativi: c'è una sola strada principale (EN1), trafficata e con molti posti di blocco. I percorsi sulla mappa sono approssimati.</p>", "kpis": [["Quota", "2.390 €/pers."], ["Durata", "14 g / 13 notti"], ["Su strada", "~28 h"], ["Date", "27 giu – 10 lug"]]};
+const hex={road:'#ffd60a',jeep:'#ff8c42',boat:'#00f5d4',flight:'#ffffff'};
+const dash={road:null,jeep:null,boat:'7 7',flight:'2 8'};
+const modeLbl={road:'BUS',jeep:'4X4',boat:'BARCA',flight:'VOLO'};
+const ICON={
+ trip:'<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>',
+ bed:'<svg viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.8"/></svg>',
+ act:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>',
+ head:{flight:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13l8-1 4.5-7h2l-2 7 5 .5 1.5-2h1.5l-1 3.5 1 3.5H21l-1.5-2-5 .5 2 7h-2L10 16l-8-1z"/></svg>',
+  road:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M3 11h18"/><circle cx="7.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/></svg>',
+  jeep:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 15v-4l3-4h9l3 4h4v4z"/><circle cx="7" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/></svg>',
+  boat:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 15h18l-3 4H6zM12 3v12M12 4l6 9h-6"/></svg>',
+  stay:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'}
+};
+const PLANE=a=>`<div class="plane" style="transform:rotate(${a}deg)"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2c.8 0 1.4.7 1.4 1.6V9l7.6 4.6v2l-7.6-2.3v4.6l2.2 1.7V21L12 20l-3.6 1v-1.4l2.2-1.7v-4.6L3 15.6v-2L10.6 9V3.6C10.6 2.7 11.2 2 12 2z"/></svg></div>`;
+document.getElementById('kpis').innerHTML=D.kpis.map(k=>`<div class="kpi">${k[0]}<b>${k[1]}</b></div>`).join('');
+document.getElementById('info').innerHTML=D.info;
+const map=L.map('map',{zoomControl:true});
+const esri='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const dark=L.layerGroup([L.tileLayer(esri+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:16,className:'tint'}),
+  L.tileLayer(esri+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,opacity:.8})]);
+const sat=L.tileLayer(esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri, Maxar',maxZoom:18});
+dark.addTo(map);L.control.layers({'Mappa scura':dark,'Satellite':sat},null,{position:'topright'}).addTo(map);
+const P=D.places;
+const markers={};
+const legLayers=[];
+const pt=x=>typeof x==='string'?P[x].c:x;
+D.days.forEach((d,i)=>{(d.legs||[]).forEach(l=>{
+  const pts=l.path.map(pt);
+  if(l.mode!=='flight')L.polyline(pts,{color:hex[l.mode],weight:12,opacity:.18,interactive:false}).addTo(map);
+  const pl=L.polyline(pts,{color:hex[l.mode],weight:4,opacity:.95,dashArray:dash[l.mode]}).addTo(map);
+  pl.bindTooltip(`${l.from} → ${l.to}<br><b>${l.time}</b>${l.km?' · '+l.km:''}`,{sticky:true});
+  pl.on('click',()=>select(i,true));
+  if(l.mode==='flight'){
+    const outbound=typeof l.path[0]==='string';
+    const far=outbound?pts[pts.length-1]:pts[0], near=outbound?pts[0]:pts[pts.length-1];
+    const from=outbound?near:far,to=outbound?far:near;
+    const ang=Math.atan2(to[1]-from[1],to[0]-from[0])*180/Math.PI;
+    L.marker(far,{icon:L.divIcon({className:'',html:PLANE(ang),iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map)
+     .bindTooltip(`${l.from} → ${l.to}<br><b>${l.time}</b>`,{direction:'top'}).on('click',()=>select(i,true));
+  }
+  legLayers.push({day:i,pl,l});
+})});
+Object.entries(P).forEach(([id,p])=>{
+  const small=p.kind==='excursion';
+  const icon=small?L.divIcon({className:'',html:`<div class="pin small" id="pin-${id}"></div>`,iconSize:[16,16],iconAnchor:[8,8]})
+   :L.divIcon({className:'',html:`<div class="pinwrap" style="--c:${p.color}"><div class="pin" id="pin-${id}" style="background:${p.color}">${p.n||''}</div><div class="pinname">${p.short||p.name}</div></div>`,iconSize:[34,34],iconAnchor:[17,17]});
+  const m=L.marker(p.c,{icon,zIndexOffset:small?0:1000}).addTo(map);
+  const dd=D.days.filter(d=>d.place===id).map(d=>d.n);
+  const gg=dd.length?(dd.length>1?` · giorni ${dd[0]}–${dd[dd.length-1]}`:` · giorno ${dd[0]}`):'';
+  m.bindTooltip(`${p.n?'Tappa '+p.n+': ':''}<b>${p.name}</b>${p.nights?' · '+p.nights:''}${gg}`,{direction:'top',offset:[0,-14]});
+  m.on('click',()=>{const i=D.days.findIndex(d=>d.place===id);if(i>=0)select(i,true)});
+  markers[id]=m;
+});
+const allBounds=L.latLngBounds(Object.values(P).map(p=>p.c));
+map.fitBounds(allBounds,{padding:[40,40]});
+// day cards: carry the current hotel forward
+let curStay=null;
+const pad=n=>String(n).padStart(2,'0');
+const tagT={inc:'incluso',opt:'facoltativo',note:'nota'};
+document.getElementById('days').innerHTML=D.days.map((d,i)=>{
+  let stayHtml;
+  if(d.stay){curStay=d.stay;stayHtml=d.stay}
+  else if(d.checkout||!curStay){stayHtml='<span class="none">Nessun pernottamento</span>';curStay=null}
+  else stayHtml=`<span class="note">Stesso alloggio:</span> ${curStay.split(' · ')[0]}`;
+  const legs=(d.legs||[]);
+  const legHtml=legs.length?legs.map(l=>`<div><span class="mode" style="background:${hex[l.mode]}">${modeLbl[l.mode]}</span>${l.from} → ${l.to}: <b>${l.time}</b>${l.km?' · '+l.km:''}${l.note?`<div class="note">${l.note}</div>`:''}</div>`).join('<div style="height:6px"></div>'):'<span class="none">Nessuno spostamento</span>';
+  const acts=d.acts&&d.acts.length?`<ol>${d.acts.map(a=>`<li>${a[0]}${a[1]?`<span class="tag ${a[1]}">${tagT[a[1]]}</span>`:''}</li>`).join('')}</ol>`:'<span class="none">Tempo libero</span>';
+  const head=legs.length?ICON.head[legs[0].mode]:ICON.head.stay;
+  const col=(P[d.place]||{}).color||'#fff';
+  return `<div class="day" id="day-${i}" data-i="${i}">
+   <div class="dnum"><small>GIORNO</small><b>${pad(d.n)}</b><div class="dt">${d.when}</div><span class="dot" style="background:${col};box-shadow:0 0 8px ${col}"></span></div>
+   <div class="box"><span class="ic">${head}</span><h3>${d.title}</h3>
+    <div class="sec">${ICON.trip}<div><div class="lab">Viaggio</div>${legHtml}</div></div>
+    <div class="sec">${ICON.bed}<div><div class="lab">Hotel</div>${stayHtml}</div></div>
+    <div class="sec">${ICON.act}<div><div class="lab">Attività e note</div>${acts}</div></div>
+   </div></div>`}).join('');
+document.querySelectorAll('.day').forEach(el=>el.addEventListener('click',()=>select(+el.dataset.i,false)));
+let cur=-1;
+function select(i,scroll){
+  cur=i;const d=D.days[i];
+  document.querySelectorAll('.day').forEach(e=>e.classList.toggle('active',+e.dataset.i===i));
+  document.querySelectorAll('.pin').forEach(e=>e.classList.remove('on'));
+  const pin=document.getElementById('pin-'+d.place);if(pin)pin.classList.add('on');
+  legLayers.forEach(o=>{const on=o.day===i;o.pl.setStyle({weight:on?7:4,opacity:on?1:.45});if(on)o.pl.bringToFront()});
+  const pts=[];(d.legs||[]).forEach(l=>l.path.forEach(x=>pts.push(pt(x))));
+  (d.focus||[d.place]).forEach(id=>P[id]&&pts.push(P[id].c));
+  if(pts.length>1)map.flyToBounds(L.latLngBounds(pts),{padding:[60,60],maxZoom:10,duration:.8});
+  else if(pts.length)map.flyTo(pts[0],9,{duration:.8});
+  document.getElementById('pos').textContent=`Giorno ${d.n} di ${D.days[D.days.length-1].n}`;
+  if(scroll)document.getElementById('day-'+i).scrollIntoView({behavior:'smooth',block:'center'});
+}
+function resetAll(){cur=-1;document.querySelectorAll('.day').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.pin').forEach(e=>e.classList.remove('on'));legLayers.forEach(o=>o.pl.setStyle({weight:4,opacity:.95}));map.flyToBounds(allBounds,{padding:[40,40],duration:.8});document.getElementById('pos').textContent='';}
+document.getElementById('prev').onclick=()=>select(Math.max(0,cur-1),true);
+document.getElementById('next').onclick=()=>select(Math.min(D.days.length-1,cur+1),true);
+document.getElementById('all').onclick=resetAll;
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();document.getElementById('next').click()}if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();document.getElementById('prev').click()}if(e.key==='Escape')resetAll()});
+</script>
+</body>
+</html>
