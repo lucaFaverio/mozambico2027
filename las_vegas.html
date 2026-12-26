@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Las Vegas e i parchi on the road</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#1b2350;--bg2:#222c62;--ink:#eef1ff;--mute:#9aa5d6;--line:color-mix(in srgb,var(--ink) 55%,transparent);--soft:color-mix(in srgb,var(--ink) 18%,transparent);--accent:#6fd0ff;--deep:#0f1a33;--tint:140deg;--sat:1.6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Montserrat","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+body{display:flex;flex-direction:column}
+header{padding:12px 22px;background:linear-gradient(90deg,var(--bg),var(--bg2));border-bottom:1px solid var(--soft);display:flex;gap:10px 24px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;letter-spacing:.06em;text-transform:uppercase;font-weight:800}
+.sub{color:var(--accent);font-size:13px;margin-top:2px}
+.kpis{display:flex;gap:10px 22px;margin-left:auto;flex-wrap:wrap}
+.kpi{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.kpi b{display:block;font-size:15px;color:var(--ink);letter-spacing:0;text-transform:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) 460px;flex:1;min-height:0}
+#map{height:100%;min-height:340px;background:var(--deep);z-index:0}
+.nomap{display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#ccd}
+.tint{filter:sepia(1) hue-rotate(var(--tint)) saturate(var(--sat)) brightness(.68) contrast(1.05)}
+aside{overflow:auto;background:linear-gradient(180deg,var(--bg),var(--bg2))}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 22px;border-bottom:1px solid var(--soft);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nav button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:2px;padding:6px 12px;cursor:pointer;font:inherit;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.nav button:hover{background:var(--soft)}
+.nav .pos{font-size:12px;color:var(--mute);margin-left:auto}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:11px}
+#legend{padding:8px 22px;background:var(--deep);color:#dde}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.day{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;margin:18px 22px;cursor:pointer;scroll-margin-top:70px}
+.dnum{text-align:center;padding-top:14px}
+.dnum small{display:block;font-size:11px;letter-spacing:.15em;color:var(--mute);text-transform:uppercase}
+.dnum b{display:block;font-size:30px;line-height:1.05;color:var(--accent);font-weight:800}
+.dnum .dt{font-size:11px;color:var(--mute);margin-top:4px;line-height:1.3}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-top:6px}
+.box{border:1px solid var(--line);border-radius:2px;position:relative;padding:22px 14px 6px;transition:border-color .15s,background .15s;overflow-wrap:anywhere}
+.ic{position:absolute;top:-13px;left:14px;background:var(--deep);border-radius:2px;padding:0 6px;color:#fff}
+.ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}
+.day:hover .box{background:rgba(255,255,255,.03)}
+.day.active .box{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.day.active .ic{background:var(--accent);color:var(--bg)}
+.box h3{margin:0 0 10px;font-size:14px}
+.sec{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid var(--soft);font-size:12.5px;line-height:1.45}
+.sec>svg{width:16px;height:16px;stroke:var(--accent);fill:none;stroke-width:1.6;margin-top:1px}
+.lab{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.none,.note{color:var(--mute)}
+.leg+.leg{margin-top:6px}
+.sec ol{margin:0;padding-left:16px}
+.tag{font-size:10px;border:1px solid var(--soft);border-radius:2px;padding:0 4px;margin-left:4px;color:var(--mute);white-space:nowrap}
+.tag.inc,.tag.opt{background:var(--deep);border-color:var(--deep);color:#80ed99}.tag.opt{color:#ffd166}
+.mode{font-size:10px;border-radius:2px;padding:0 5px;margin-right:4px;color:#111;font-weight:700}
+.pinwrap{position:relative}
+.pin{color:#111;border:3px solid var(--deep);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 14px 2px var(--c);transition:transform .15s}
+.pin.on{transform:scale(1.3)}
+.pinname{position:absolute;left:42px;top:7px;background:var(--deep);color:#fff;border-radius:2px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap;border-left:3px solid var(--c)}
+.pinname.left{left:auto;right:42px;border-left:0;border-right:3px solid var(--c)}
+.pin.small{width:16px;height:16px;background:var(--deep);border:3px solid #00f5d4;box-shadow:0 0 10px #00f5d4}
+.plane svg{width:30px;height:30px;filter:drop-shadow(0 0 4px rgba(255,255,255,.7))}
+.leaflet-tooltip{background:var(--deep);color:#fff;border:1px solid var(--line);border-radius:2px}
+.leaflet-tooltip-top:before{border-top-color:var(--deep)}
+.leaflet-container .leaflet-control-attribution{background:var(--deep);color:#aab}
+.leaflet-container .leaflet-control-attribution a{color:#fff}
+.xsec{margin:22px;border:1px solid var(--line);border-radius:2px;padding:16px 14px;position:relative;font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}
+.xsec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.xsec>summary::-webkit-details-marker{display:none}
+.xsec>summary:after{content:'+';font-size:18px;color:var(--accent);line-height:1}
+.xsec[open]>summary:after{content:'–'}
+.xsec h2{margin:2px 0;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.xsec a{color:var(--accent)}
+.xsec ul{padding-left:18px;margin:6px 0}
+.lead{color:var(--mute);margin:8px 0 12px}
+.lead b{color:var(--ink)}
+.blk{border-top:1px solid var(--soft);padding:12px 0}
+.blk h4{margin:0 0 8px;font-size:13px}
+.blk h4 span{font-size:11px;color:var(--mute);font-weight:400;margin-left:6px}
+.mrow{display:grid;gap:10px;align-items:center;font-size:11.5px;padding:4px 0}
+.mrow.head{color:var(--mute);font-size:10px;text-transform:uppercase;letter-spacing:.06em;align-items:end}
+.bar{position:relative;height:8px;background:var(--soft);border-radius:4px;margin-top:3px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.opt-card{border:1px solid var(--soft);border-radius:2px;padding:10px 12px}
+.opt-card.best{border-color:#80ed99;background:var(--deep)}
+.opt-card.best>*{color:#dde}
+.opt-card .v{font-size:22px;font-weight:800;color:var(--accent)}
+.opt-card.best .v{color:#80ed99}
+.opt-card .d{font-size:11.5px}
+.frow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;font-size:11.5px;padding:5px 0}
+.fbar{display:flex;align-items:center;gap:6px;margin:2px 0}
+.fbar i{height:9px;border-radius:2px}
+.seg{display:grid;grid-template-columns:62px 14px minmax(0,1fr);gap:8px;font-size:11.5px;min-height:30px}
+.seg .h{font-weight:700;text-align:right}
+.seg .p{position:relative}
+.seg .p:before{content:"";position:absolute;left:4px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--accent);border:1px solid var(--accent)}
+.seg .p:after{content:"";position:absolute;left:7px;top:15px;bottom:-4px;width:2px;background:var(--soft)}
+.seg:last-child .p:after{display:none}
+.seg.wait{color:var(--mute)}
+.seg.wait .p:before{background:transparent;border-color:var(--mute)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.tot b{font-size:18px;color:var(--accent)}
+.src{font-size:10.5px;color:var(--mute)}
+@media (max-width:860px){html,body{height:auto}body{display:block}.kpis{margin-left:0}main{display:block}#map{height:42vh;min-height:0;position:sticky;top:0;z-index:6}aside{overflow:visible}.nav{top:42vh}.day{grid-template-columns:62px minmax(0,1fr);margin:18px 14px;scroll-margin-top:calc(42vh + 120px)}.xsec{margin:22px 14px}.nav{padding:10px 14px}#legend{padding:8px 14px}}
+</style>
+</head>
+<body>
+<header><div><h1 id="title"></h1><div class="sub" id="subtitle"></div></div><div class="kpis" id="kpis"></div></header>
+<main>
+  <div id="map"></div>
+  <aside>
+    <div class="nav"><button id="prev"></button><button id="next"></button><button id="all"></button><span class="pos" id="pos"></span></div>
+    <div class="legend" id="legend"></div>
+    <div id="days"></div>
+    <div id="extra"></div>
+  </aside>
+</main>
+<script>
+const D={"lang":"it","title":"Las Vegas e i parchi on the road","subtitle":"Los Angeles → Las Vegas → Bryce Canyon → Page → Grand Canyon → Las Vegas","start":"2027-04-02","theme":"tramonto","kpis":[["Gruppo","6 persone"],["Auto","Ford Expedition, 7 posti"],["Costo nel file","circa 1.263 € a persona"]],"places":{"sm":{"name":"Santa Monica","c":[34.0135,-118.4917],"side":"left"},"lv":{"name":"Las Vegas","c":[36.1085,-115.1815],"side":"left"},"bryce":{"name":"Bryce Canyon","short":"Bryce","c":[37.6742,-112.1571]},"page":{"name":"Page","c":[36.9262,-111.466]},"will":{"name":"Williams (hotel Grand Canyon)","short":"Williams","c":[35.2519,-112.1813]},"lax":{"name":"Aeroporto di Los Angeles (LAX)","c":[33.9425,-118.4081],"kind":"excursion"},"venice":{"name":"Venice Beach","c":[33.985,-118.4727],"kind":"excursion"},"linq":{"name":"The LINQ Hotel","c":[36.1178,-115.1712],"kind":"excursion"},"bell":{"name":"Bellagio","c":[36.1127,-115.1743],"kind":"excursion"},"caes":{"name":"Caesars Palace","c":[36.1162,-115.1745],"kind":"excursion"},"ven":{"name":"The Venetian","c":[36.1212,-115.1697],"kind":"excursion"},"amph":{"name":"Bryce Amphitheater (Sunrise e Sunset Point)","c":[37.6229,-112.1664],"kind":"excursion"},"horse":{"name":"Horseshoe Bend","c":[36.8764,-111.5021],"kind":"excursion"},"ant":{"name":"Antelope Canyon","c":[36.9027,-111.4129],"kind":"excursion"},"wah":{"name":"Lake Powell (Wahweap)","c":[36.9967,-111.4868],"kind":"excursion"},"dv":{"name":"Desert View","c":[36.041,-111.8266],"kind":"excursion"},"gcv":{"name":"Grand Canyon Village (bordo sud)","c":[36.0587,-112.109],"kind":"excursion"},"hgi":{"name":"Hilton Garden Inn Strip South","c":[36.0434,-115.1716],"kind":"excursion"},"las":{"name":"Aeroporto di Las Vegas (LAS)","c":[36.0862,-115.1378],"kind":"excursion"}},"days":[{"title":"Milano → Los Angeles","place":"sm","focus":["lax","sm"],"legs":[{"mode":"flight","from":"Milano Malpensa","to":"Los Angeles","time":"07:25 → 13:55","path":["@NW","lax"],"note":"Scalo a Londra Heathrow 08:35–10:30, dal Terminal 5 al Terminal 3"},{"mode":"road","from":"Aeroporto LAX","to":"Santa Monica","time":"20–40 min","est":true,"path":["lax","sm"],"note":"Dopo il ritiro dell'auto a noleggio","geom":[[33.9426,-118.408],[33.9435,-118.398],[33.9451,-118.3984],[33.9439,-118.3954],[33.9525,-118.3968],[33.9544,-118.4135],[33.9666,-118.4267],[33.9757,-118.4328],[33.9923,-118.4495],[34.0025,-118.4702],[34.0123,-118.483],[34.0096,-118.4873],[34.0135,-118.4917]],"km":"~15 km"}],"stay":{"name":"Courtyard by Marriott Santa Monica","detail":"1 notte, prenotato"},"acts":[["Ritiro auto e check-in",null],["Passeggiata a Santa Monica",null],["Cena tranquilla",null]]},{"title":"Los Angeles → Las Vegas","place":"lv","focus":["sm","lv"],"legs":[{"mode":"road","from":"Santa Monica","to":"Venice Beach","time":"circa 10 min","est":true,"path":["sm","venice"],"geom":[[34.0135,-118.4917],[34.0079,-118.4896],[33.9884,-118.4713],[33.985,-118.4701],[33.9849,-118.4728]],"km":"~4 km"},{"mode":"road","from":"Venice Beach","to":"Las Vegas","time":"circa 5 h – 5 h 30","est":true,"path":["venice","linq"],"note":"Il vostro file indica 5 h. Partendo alle 15:00 si arriva verso le 20:30, soste e traffico esclusi","geom":[[33.9849,-118.4728],[33.9835,-118.4712],[34.0048,-118.4312],[34.0293,-118.3881],[34.0306,-118.3908],[34.0367,-118.3803],[34.0337,-118.3604],[34.0378,-118.2741],[34.0243,-118.2465],[34.0237,-118.2418],[34.0302,-118.2234],[34.0466,-118.2148],[34.0542,-118.2128],[34.0534,-118.2066],[34.0554,-118.1977],[34.0554,-118.185],[34.0613,-118.1713],[34.0615,-118.1633],[34.0712,-118.1443],[34.0722,-118.0537],[34.0689,-118.0439],[34.0679,-118.0228],[34.0639,-118.0084],[34.0723,-117.9409],[34.0717,-117.8715],[34.0679,-117.8586],[34.0687,-117.8397],[34.064,-117.8268],[34.0635,-117.8185],[34.0645,-117.8082],[34.0726,-117.788],[34.0711,-117.7595],[34.0814,-117.7325],[34.0818,-117.6998],[34.0872,-117.6835],[34.0873,-117.6453],[34.0853,-117.6371],[34.0706,-117.6114],[34.0682,-117.6045],[34.0675,-117.5458],[34.07,-117.5442],[34.0898,-117.5443],[34.0993,-117.5398],[34.1694,-117.4558],[34.1784,-117.4405],[34.1936,-117.4209],[34.2046,-117.4143],[34.2207,-117.41],[34.2263,-117.4113],[34.2544,-117.4488],[34.2919,-117.4522],[34.3025,-117.4603],[34.3062,-117.468],[34.3167,-117.4794],[34.3246,-117.4821],[34.3358,-117.4811],[34.3399,-117.4756],[34.3408,-117.4584],[34.3477,-117.4415],[34.3595,-117.4356],[34.3959,-117.4043],[34.478,-117.3401],[34.5026,-117.3245],[34.523,-117.3186],[34.5384,-117.3106],[34.5516,-117.291],[34.5626,-117.2847],[34.588,-117.2617],[34.6453,-117.2171],[34.668,-117.2099],[34.6878,-117.2124],[34.7218,-117.1943],[34.7543,-117.1649],[34.8079,-117.099],[34.8649,-117.0814],[34.8825,-117.0628],[34.8859,-117.0447],[34.8863,-117.0092],[34.9041,-116.9834],[34.9083,-116.9707],[34.9014,-116.9249],[34.901,-116.8979],[34.911,-116.825],[34.9108,-116.8058],[34.9279,-116.7234],[34.9998,-116.5615],[35.0325,-116.4712],[35.0784,-116.4001],[35.0795,-116.3869],[35.0837,-116.3753],[35.0879,-116.3376],[35.0873,-116.3235],[35.098,-116.2932],[35.1003,-116.269],[35.1028,-116.2617],[35.131,-116.2139],[35.1853,-116.1638],[35.1926,-116.1544],[35.1945,-116.1497],[35.1972,-116.1277],[35.2,-116.1218],[35.2541,-116.0876],[35.2768,-116.0517],[35.2854,-116.0433],[35.3673,-115.9128],[35.3931,-115.8299],[35.4025,-115.7915],[35.4733,-115.5899],[35.4746,-115.5721],[35.4718,-115.5603],[35.4678,-115.525],[35.4701,-115.5028],[35.461,-115.4716],[35.4622,-115.4651],[35.4699,-115.4519],[35.4749,-115.4478],[35.6144,-115.388],[35.6833,-115.3761],[35.7449,-115.3542],[35.823,-115.2971],[35.8899,-115.2215],[35.9442,-115.1839],[35.9524,-115.1819],[36.0098,-115.1802],[36.1103,-115.1805],[36.1144,-115.1796],[36.1145,-115.1679],[36.1184,-115.1681],[36.1184,-115.1712]],"km":"~453 km"}],"stay":{"name":"The LINQ Hotel & Casino","detail":"1 notte, prenotato con cancellazione gratuita"},"acts":[["Mattina tra Santa Monica e Venice Beach",null],["Pranzo e partenza entro le 15:00",null],["Check-in, cena e serata a Las Vegas",null]]},{"title":"Las Vegas, piscina e Strip","place":"lv","focus":["linq","bell","caes","ven"],"legs":[{"mode":"walk","from":"Bellagio","to":"Caesars Palace e Venetian","time":"circa 30 min","est":true,"path":["bell","caes","ven"],"note":"Solo andata, lungo la Strip"}],"stay":{"name":"Bellagio","detail":"1 notte, prenotato"},"acts":[["Brunch senza fretta",null],["Giornata nella piscina dell'hotel",null],["Passeggiata sulla Strip: Bellagio, Venetian e Caesars Palace",null],["Cena e serata",null],["Si cambia hotel, dal LINQ al Bellagio","note"]]},{"title":"Las Vegas → Bryce Canyon","place":"bryce","focus":["lv","amph"],"legs":[{"mode":"road","from":"Las Vegas","to":"Bryce Canyon","time":"4 h – 4 h 45","est":true,"path":["bell","bryce"],"note":"Il vostro file indica 4 h, il calcolo stradale 4 h 45 senza soste","geom":[[36.1123,-115.1748],[36.1111,-115.1728],[36.1148,-115.1728],[36.1148,-115.1796],[36.1177,-115.1805],[36.134,-115.1793],[36.1542,-115.1617],[36.1712,-115.1574],[36.1815,-115.1446],[36.1886,-115.143],[36.2006,-115.1363],[36.2291,-115.1152],[36.2662,-115.0687],[36.3118,-114.948],[36.3222,-114.935],[36.3279,-114.925],[36.3526,-114.9046],[36.3639,-114.902],[36.4404,-114.8548],[36.4569,-114.8384],[36.4715,-114.8217],[36.5058,-114.7545],[36.5403,-114.7128],[36.58,-114.6565],[36.601,-114.639],[36.6627,-114.5711],[36.6649,-114.565],[36.6673,-114.5371],[36.6708,-114.5211],[36.6749,-114.5157],[36.6875,-114.5078],[36.6983,-114.4951],[36.7426,-114.4233],[36.7607,-114.363],[36.7787,-114.2613],[36.7699,-114.2322],[36.7633,-114.179],[36.7643,-114.1703],[36.7746,-114.1491],[36.8031,-114.107],[36.8096,-114.0868],[36.8094,-114.0712],[36.8157,-114.0572],[36.8303,-114.0081],[36.8608,-113.9777],[36.8919,-113.9286],[36.8956,-113.9106],[36.9165,-113.875],[36.9182,-113.8631],[36.9223,-113.8546],[36.9154,-113.8441],[36.9154,-113.8359],[36.9206,-113.8323],[36.927,-113.832],[36.9333,-113.8263],[36.9388,-113.8246],[36.942,-113.8146],[36.9545,-113.7965],[36.9597,-113.7825],[36.9593,-113.7705],[36.9609,-113.7631],[36.9709,-113.7513],[36.9701,-113.719],[36.9738,-113.7107],[36.9723,-113.6892],[36.9795,-113.6714],[36.9806,-113.6485],[36.9892,-113.6272],[37.0016,-113.6217],[37.0274,-113.6051],[37.0479,-113.5892],[37.0615,-113.5836],[37.0774,-113.5848],[37.0834,-113.5829],[37.0988,-113.5629],[37.1141,-113.5549],[37.1254,-113.5303],[37.1393,-113.5087],[37.1473,-113.4869],[37.1587,-113.4741],[37.163,-113.4598],[37.1822,-113.4131],[37.2197,-113.3853],[37.2403,-113.3623],[37.2439,-113.3532],[37.2589,-113.331],[37.2869,-113.3034],[37.2957,-113.2989],[37.3091,-113.2966],[37.3637,-113.2608],[37.3774,-113.2492],[37.4129,-113.2346],[37.4268,-113.2355],[37.5288,-113.2079],[37.5384,-113.2039],[37.5888,-113.1717],[37.6157,-113.1505],[37.6232,-113.1387],[37.6345,-113.1024],[37.6399,-113.0938],[37.6469,-113.0867],[37.6605,-113.0803],[37.6929,-113.0777],[37.705,-113.0724],[37.715,-113.0652],[37.7487,-113.032],[37.7689,-113.0046],[37.8182,-112.9197],[37.8293,-112.8958],[37.8478,-112.8456],[37.8624,-112.8239],[37.9019,-112.7828],[37.9118,-112.775],[38.0714,-112.6875],[38.0589,-112.6529],[38.0594,-112.6334],[38.0611,-112.6258],[38.0605,-112.6102],[38.0658,-112.5966],[38.0433,-112.5664],[38.0416,-112.5523],[38.0347,-112.5397],[38.0337,-112.5315],[38.0228,-112.5315],[38.0273,-112.5249],[38.0238,-112.5211],[38.0255,-112.5169],[38.0243,-112.5111],[37.9974,-112.5085],[37.9897,-112.5002],[37.9847,-112.4886],[37.9714,-112.4809],[37.9683,-112.4766],[37.9649,-112.4688],[37.9654,-112.4627],[37.972,-112.4479],[37.9662,-112.4232],[37.9652,-112.4123],[37.9358,-112.4257],[37.9167,-112.4273],[37.884,-112.4365],[37.8474,-112.4394],[37.8354,-112.4378],[37.8322,-112.4358],[37.8227,-112.4357],[37.823,-112.4123],[37.8187,-112.4048],[37.8031,-112.4006],[37.787,-112.3935],[37.7712,-112.3916],[37.7497,-112.3769],[37.7485,-112.36],[37.7433,-112.3345],[37.7443,-112.3281],[37.7473,-112.3236],[37.7444,-112.3166],[37.7446,-112.3019],[37.7409,-112.2993],[37.7291,-112.2722],[37.7209,-112.2632],[37.7166,-112.2336],[37.7091,-112.2088],[37.6994,-112.1922],[37.6926,-112.1529],[37.6902,-112.1522],[37.6742,-112.1572]],"km":"~423 km"},{"mode":"road","from":"Hotel","to":"Bryce Amphitheater","time":"circa 10 min","est":true,"path":["bryce","amph"],"note":"Per il tramonto","geom":[[37.6742,-112.1572],[37.6459,-112.1659],[37.6325,-112.1737],[37.6243,-112.1712],[37.6235,-112.1672]],"km":"~6 km"}],"stay":{"name":"Best Western PLUS Ruby's Inn","detail":"1 notte, non segnato come prenotato"},"acts":[["09:00–12:00 piscina e colazione lenta",null],["12:00–13:00 check-out, doccia e pranzo",null],["Partenza verso le 13:00",null],["Tramonto a Bryce, verso le 19:55",null],["Lo Utah è un'ora avanti: partendo alle 13:00 si arriva tra le 18:00 e le 18:45 locali, quindi il margine per il tramonto è poco","note"]]},{"title":"Bryce Canyon → Page","place":"page","focus":["amph","page","horse"],"legs":[{"mode":"road","from":"Bryce Canyon","to":"Page","time":"circa 3 h","est":true,"path":["amph","bryce","page"],"geom":[[37.6235,-112.1672],[37.6243,-112.1712],[37.6325,-112.1737],[37.6454,-112.1661],[37.6664,-112.1585],[37.6927,-112.1522],[37.6992,-112.1912],[37.7091,-112.2088],[37.7164,-112.2328],[37.7209,-112.2632],[37.7291,-112.2722],[37.7409,-112.2993],[37.7446,-112.3021],[37.7444,-112.3166],[37.7473,-112.3236],[37.7443,-112.3281],[37.7433,-112.3345],[37.7485,-112.36],[37.7497,-112.3769],[37.7436,-112.3796],[37.7282,-112.3816],[37.7119,-112.3893],[37.694,-112.4021],[37.6896,-112.4022],[37.6825,-112.3988],[37.6776,-112.4007],[37.6739,-112.4045],[37.6656,-112.423],[37.6579,-112.4331],[37.6457,-112.4345],[37.6406,-112.4372],[37.631,-112.4542],[37.6123,-112.4668],[37.5936,-112.4712],[37.5876,-112.4757],[37.5779,-112.4778],[37.5579,-112.4876],[37.5307,-112.4875],[37.5164,-112.4973],[37.5067,-112.4983],[37.4873,-112.5134],[37.4747,-112.5132],[37.4637,-112.5188],[37.444,-112.537],[37.4252,-112.5389],[37.4169,-112.5465],[37.3911,-112.5633],[37.3796,-112.5813],[37.378,-112.5903],[37.3735,-112.5946],[37.3649,-112.5926],[37.3603,-112.5982],[37.3502,-112.5985],[37.3404,-112.6052],[37.3223,-112.5976],[37.3075,-112.599],[37.3024,-112.6037],[37.2968,-112.6141],[37.2846,-112.6224],[37.2766,-112.6307],[37.2759,-112.6413],[37.2711,-112.6497],[37.2502,-112.6616],[37.2385,-112.6732],[37.2153,-112.6842],[37.2042,-112.6848],[37.2034,-112.6728],[37.1967,-112.666],[37.1949,-112.6615],[37.1896,-112.6594],[37.1576,-112.5803],[37.1523,-112.5725],[37.1378,-112.566],[37.1184,-112.5634],[37.1148,-112.5598],[37.1109,-112.5507],[37.0995,-112.5472],[37.0947,-112.543],[37.0741,-112.5362],[37.0598,-112.5372],[37.0487,-112.5346],[37.048,-112.5268],[37.043,-112.5264],[37.0423,-112.5133],[37.0298,-112.4884],[37.0229,-112.4441],[37.0242,-112.4289],[37.0372,-112.368],[37.0417,-112.2194],[37.0446,-112.2127],[37.135,-112.0848],[37.157,-112.0513],[37.1847,-111.9974],[37.1862,-111.9879],[37.1843,-111.9814],[37.1803,-111.9768],[37.1617,-111.9698],[37.1549,-111.9699],[37.1315,-111.9768],[37.1259,-111.9767],[37.1241,-111.9749],[37.1239,-111.9719],[37.1275,-111.9649],[37.1277,-111.9547],[37.1109,-111.9271],[37.1056,-111.8925],[37.0995,-111.8688],[37.1041,-111.859],[37.1051,-111.8371],[37.0836,-111.6775],[37.0728,-111.6527],[37.0579,-111.6397],[37.0493,-111.6257],[37.0361,-111.6152],[37.028,-111.6018],[36.9859,-111.5553],[36.9829,-111.5484],[36.98,-111.5261],[36.9774,-111.5203],[36.9515,-111.4985],[36.9379,-111.4938],[36.9344,-111.488],[36.9361,-111.4787],[36.9316,-111.4731],[36.9255,-111.4722],[36.9256,-111.4661]],"km":"~245 km"},{"mode":"road","from":"Page","to":"Horseshoe Bend","time":"circa 10 min","est":true,"path":["page","horse"],"geom":[[36.9256,-111.4661],[36.9257,-111.4722],[36.9215,-111.4728],[36.9052,-111.4844],[36.8761,-111.501]],"km":"~7 km"}],"stay":{"name":"Best Western View of Lake Powell Hotel","detail":"2 notti, non segnato come prenotato"},"acts":[["Alba a Bryce, verso le 7:05",null],["Sentieri Navajo Loop e Queen's Garden",null],["Tramonto a Horseshoe Bend, verso le 18:50 (parcheggio 10 $)",null],["In Arizona si torna indietro di un'ora rispetto allo Utah","note"]]},{"title":"Antelope Canyon e Lake Powell","place":"page","focus":["page","ant","wah"],"legs":[{"mode":"road","from":"Page","to":"Antelope Canyon","time":"circa 15 min","est":true,"path":["page","ant"],"geom":[[36.9256,-111.4661],[36.9248,-111.4643],[36.9204,-111.4637],[36.9138,-111.4527],[36.9109,-111.4562],[36.9018,-111.4539],[36.895,-111.445],[36.9,-111.422],[36.8975,-111.4063],[36.905,-111.4087],[36.9031,-111.4087],[36.903,-111.411]],"km":"~10 km"},{"mode":"road","from":"Page","to":"Lake Powell","time":"circa 20 min","est":true,"path":["page","wah"],"note":"Punto sulla mappa: Wahweap, scelto come riferimento","geom":[[36.9256,-111.4661],[36.9257,-111.4719],[36.9322,-111.4735],[36.9361,-111.4787],[36.9345,-111.4884],[36.9395,-111.4949],[36.941,-111.4934],[36.9601,-111.4937],[36.9684,-111.4897],[36.9846,-111.4948],[36.9909,-111.4912],[36.9953,-111.4929],[36.9946,-111.4905],[36.9967,-111.4867]],"km":"~11 km"}],"acts":[["Antelope Canyon con tour guidato",null],["Lake Powell",null],["Antelope Canyon si visita solo con guida Navajo e prenotazione. Nel file il tour non risulta prenotato","note"]]},{"title":"Page → Grand Canyon","place":"will","focus":["page","dv","gcv","will"],"legs":[{"mode":"road","from":"Page","to":"Desert View","time":"2 h – 2 h 30","est":true,"path":["page","dv"],"geom":[[36.9256,-111.4661],[36.9257,-111.4722],[36.9215,-111.4728],[36.9052,-111.4844],[36.8763,-111.5009],[36.8507,-111.5079],[36.832,-111.509],[36.7867,-111.5286],[36.7842,-111.5364],[36.7861,-111.541],[36.7856,-111.5445],[36.7776,-111.5534],[36.7525,-111.5737],[36.6938,-111.6031],[36.6697,-111.6196],[36.6683,-111.6221],[36.6691,-111.6276],[36.6665,-111.6323],[36.6473,-111.6334],[36.6384,-111.6299],[36.6346,-111.6347],[36.6351,-111.6487],[36.6329,-111.6525],[36.5969,-111.6571],[36.5601,-111.6347],[36.5075,-111.5845],[36.4613,-111.566],[36.4068,-111.5363],[36.3941,-111.5257],[36.36,-111.5081],[36.347,-111.5038],[36.3175,-111.4766],[36.2965,-111.4539],[36.2559,-111.4218],[36.2454,-111.4162],[36.2256,-111.4005],[36.2156,-111.3957],[36.1923,-111.3932],[36.1748,-111.3996],[36.1239,-111.3948],[36.1001,-111.3961],[36.0793,-111.3916],[36.0317,-111.3982],[35.9936,-111.3929],[35.896,-111.4061],[35.8639,-111.417],[35.8551,-111.4249],[35.8558,-111.4387],[35.8591,-111.4515],[35.859,-111.4784],[35.8696,-111.4935],[35.8764,-111.5175],[35.9072,-111.5508],[35.9192,-111.5696],[35.9237,-111.5871],[35.9239,-111.6087],[35.9312,-111.6237],[35.9329,-111.6388],[35.9393,-111.6636],[35.9366,-111.6914],[35.9396,-111.701],[35.9322,-111.7095],[35.929,-111.7242],[35.9236,-111.7322],[35.9228,-111.7555],[35.9239,-111.7602],[35.9478,-111.7796],[35.9755,-111.79],[35.9878,-111.7989],[36.0015,-111.797],[36.0106,-111.808],[36.0179,-111.8079],[36.0234,-111.824],[36.0324,-111.8316],[36.0392,-111.8295],[36.0409,-111.8265]],"km":"~184 km"},{"mode":"road","from":"Desert View","to":"Grand Canyon Village","time":"circa 40 min","est":true,"path":["dv","gcv"],"note":"Desert View Drive, soste ai belvederi escluse","geom":[[36.0409,-111.8265],[36.0363,-111.8348],[36.0374,-111.8386],[36.0166,-111.8635],[36.013,-111.873],[36.0103,-111.8747],[36.0121,-111.878],[36.0081,-111.8886],[36.0094,-111.8925],[36.0072,-111.8955],[36.0114,-111.9045],[36.011,-111.909],[36.0039,-111.9173],[36.0013,-111.9259],[35.9808,-111.9441],[35.9811,-111.952],[35.9746,-111.9621],[35.9702,-111.9657],[35.9682,-111.9722],[35.9704,-111.9789],[35.9756,-111.9829],[35.9774,-111.9873],[35.9885,-111.9919],[35.9932,-111.9981],[35.9973,-112.0109],[35.9939,-112.0254],[35.9961,-112.0316],[36.0085,-112.0515],[36.012,-112.0647],[36.0157,-112.0663],[36.0263,-112.065],[36.0337,-112.0678],[36.0465,-112.0856],[36.0523,-112.1054],[36.0569,-112.1049],[36.0566,-112.1086],[36.0582,-112.1109],[36.0581,-112.109]],"km":"~36 km"},{"mode":"road","from":"Grand Canyon Village","to":"Williams","time":"1 h – 1 h 20","est":true,"path":["gcv","will"],"note":"Dopo il tramonto, al buio","geom":[[36.0581,-112.109],[36.0582,-112.1109],[36.0566,-112.1086],[36.0569,-112.1049],[36.0526,-112.1054],[36.0455,-112.1179],[36.0403,-112.1215],[36.0263,-112.123],[36.0122,-112.1203],[35.9835,-112.1233],[35.959,-112.1319],[35.9046,-112.1295],[35.8552,-112.1337],[35.7778,-112.1292],[35.7115,-112.1314],[35.6042,-112.1463],[35.5096,-112.173],[35.4887,-112.1747],[35.4772,-112.1775],[35.4567,-112.1704],[35.4437,-112.1717],[35.3986,-112.1692],[35.3788,-112.1616],[35.3603,-112.1672],[35.3453,-112.1665],[35.3156,-112.1486],[35.294,-112.1414],[35.2611,-112.1509],[35.2642,-112.1628],[35.2641,-112.18],[35.2598,-112.1931],[35.2505,-112.1884],[35.2529,-112.1811],[35.2519,-112.1813]],"km":"~97 km"}],"stay":{"name":"Trailborn Grand Canyon, Outdoor Collection by Marriott Bonvoy","detail":"1 notte, non segnato come prenotato"},"acts":[["Desert View Drive e belvederi lungo il bordo sud",null],["Tramonto al Grand Canyon, verso le 18:55",null],["Il file dice «pernottamento nel parco», ma questo hotel è a Williams, a circa 95 km dal bordo sud","note"]]},{"title":"Grand Canyon → Las Vegas","place":"lv","focus":["will","hgi"],"legs":[{"mode":"road","from":"Williams","to":"Las Vegas","time":"3 h 30 – 4 h","est":true,"path":["will","hgi"],"note":"Il vostro file indica 5 h, cioè il tempo dal bordo del Grand Canyon","geom":[[35.2519,-112.1813],[35.2536,-112.1808],[35.251,-112.1886],[35.2598,-112.1931],[35.2527,-112.2057],[35.2391,-112.2201],[35.2335,-112.2309],[35.2251,-112.2395],[35.2222,-112.272],[35.2195,-112.2819],[35.2221,-112.2939],[35.22,-112.3063],[35.2233,-112.3249],[35.215,-112.3565],[35.2172,-112.3715],[35.2168,-112.3965],[35.2134,-112.41],[35.2149,-112.4302],[35.2193,-112.4469],[35.2218,-112.4691],[35.2192,-112.4868],[35.2208,-112.5006],[35.2213,-112.5429],[35.2303,-112.589],[35.2398,-112.6604],[35.2588,-112.7138],[35.2715,-112.7332],[35.2736,-112.7597],[35.2903,-112.8181],[35.3148,-112.8652],[35.3219,-112.9019],[35.323,-112.9251],[35.3192,-112.9527],[35.304,-112.9985],[35.3015,-113.0182],[35.2927,-113.0348],[35.2919,-113.0769],[35.2858,-113.0975],[35.2878,-113.1114],[35.2867,-113.1183],[35.2783,-113.1309],[35.2348,-113.2118],[35.225,-113.2386],[35.2099,-113.2669],[35.2096,-113.2856],[35.2076,-113.2935],[35.2025,-113.3018],[35.1929,-113.3107],[35.1904,-113.3162],[35.1908,-113.395],[35.195,-113.412],[35.1899,-113.4219],[35.191,-113.4386],[35.1852,-113.4546],[35.1844,-113.4672],[35.1791,-113.4839],[35.1789,-113.4941],[35.1715,-113.5111],[35.1708,-113.5226],[35.162,-113.5373],[35.159,-113.5574],[35.1624,-113.5821],[35.1603,-113.6459],[35.1625,-113.6645],[35.1597,-113.6999],[35.1723,-113.7789],[35.1933,-113.8289],[35.1988,-113.9176],[35.2174,-113.997],[35.2176,-114.0335],[35.2143,-114.0487],[35.2107,-114.0563],[35.2053,-114.0621],[35.1995,-114.0665],[35.1912,-114.0686],[35.2008,-114.0799],[35.2129,-114.1126],[35.2279,-114.1342],[35.2428,-114.1475],[35.4383,-114.2891],[35.6043,-114.4039],[35.6114,-114.4123],[35.6602,-114.4486],[35.667,-114.4566],[35.6789,-114.4651],[35.693,-114.4707],[35.7832,-114.5198],[35.8426,-114.5725],[35.8515,-114.5915],[35.8571,-114.5948],[35.8623,-114.6015],[35.8928,-114.6241],[35.929,-114.6342],[35.9518,-114.6496],[35.9679,-114.6749],[35.9722,-114.6876],[35.9803,-114.6995],[35.9861,-114.7131],[36.0075,-114.7268],[36.0153,-114.7485],[36.0146,-114.7559],[36.01,-114.7645],[36.0122,-114.7738],[36.0084,-114.7895],[36.0093,-114.7985],[36.006,-114.8153],[35.991,-114.829],[35.9831,-114.843],[35.9739,-114.8467],[35.9696,-114.855],[35.9669,-114.8797],[35.9684,-114.9094],[35.9705,-114.9131],[35.9836,-114.9194],[35.9941,-114.9311],[35.9998,-114.9465],[36.0001,-114.9717],[36.0022,-114.9802],[36.034,-115.0146],[36.0237,-115.0909],[36.0239,-115.1212],[36.0254,-115.1267],[36.0288,-115.1306],[36.0427,-115.1344],[36.0424,-115.1723],[36.0438,-115.1716]],"km":"~344 km"}],"stay":{"name":"Hilton Garden Inn Las Vegas Strip South","detail":"1 notte, non segnato come prenotato"},"acts":[["Nel file non c'è ancora un programma per questo giorno","note"],["Il volo del giorno dopo è alle 06:00: meglio organizzare già la sera la riconsegna dell'auto","note"]]},{"title":"Las Vegas → Milano","place":"lv","focus":["hgi","las"],"legs":[{"mode":"road","from":"Hotel","to":"Aeroporto LAS","time":"circa 15 min","est":true,"path":["hgi","las"],"note":"Più il tempo per riconsegnare l'auto","geom":[[36.0438,-115.1716],[36.0423,-115.1701],[36.0423,-115.1544],[36.0607,-115.1545],[36.0627,-115.1496],[36.0754,-115.1443],[36.0849,-115.1442],[36.0874,-115.1411],[36.0882,-115.1436],[36.087,-115.1435],[36.0867,-115.1378]],"km":"~8 km"},{"mode":"flight","from":"Las Vegas","to":"Milano Malpensa","time":"06:00 → 09:05 dell'11 aprile","path":["las","@N"],"note":"Scalo a New York JFK 14:06–19:00, dal Terminal 5 al Terminal 8"}],"acts":[["Volo di ritorno, arrivo domenica 11 aprile",null],["Volo sostitutivo: nel PDF British Airways risulta ancora da accettare","note"]]}],"sections":[{"title":"Voli","icon":"plane","lead":"\u003cb>Il ritorno è cambiato:\u003c/b> British Airways ha cancellato il Las Vegas–New York delle 09:22 e propone quello delle 06:00. Nel PDF la proposta è ancora da accettare.","blocks":[{"type":"timeline","title":"Andata, venerdì 2 aprile","rows":[{"h":"07:25","t":"Milano Malpensa, Terminal 1"},{"h":"08:35","t":"Londra Heathrow, Terminal 5"},{"h":"1 h 55","t":"Scalo, con cambio di terminal","wait":true},{"h":"10:30","t":"Londra Heathrow, Terminal 3"},{"h":"13:55","t":"Los Angeles, Terminal B"}]},{"type":"timeline","title":"Ritorno, sabato 10 aprile","rows":[{"h":"06:00","t":"Las Vegas, Terminal 3 (volo sostitutivo, altra compagnia)"},{"h":"14:06","t":"New York JFK, Terminal 5"},{"h":"4 h 54","t":"Scalo, con cambio di terminal","wait":true},{"h":"19:00","t":"New York JFK, Terminal 8"},{"h":"09:05","t":"Milano Malpensa, Terminal 1 (domenica 11 aprile)"}]},{"type":"list","title":"Da sistemare","items":["Accettare il nuovo volo, cercarne un altro o chiedere il rimborso. British Airways indica che i cambi non hanno costi.","Il foglio Excel riporta Linate e arrivo a Los Angeles alle 14:25. Il PDF dice \u003cb>Malpensa\u003c/b> e \u003cb>13:55\u003c/b>: qui vale il PDF."]}],"src":"Fonte: pagina British Airways salvata il 26 dicembre 2026. Orari locali."},{"title":"Costi","icon":"money","lead":"Sono gli importi del foglio «Itinerario 1». \u003cb>Mancano\u003c/b> ingressi ai parchi, tour, benzina, pasti e parcheggi.","blocks":[{"type":"html","title":"Volo e auto","html":"\u003cul>\u003cli>Volo: 638 € a persona\u003c/li>\u003cli>Auto a noleggio: 628 € in totale, circa 105 € a persona\u003c/li>\u003c/ul>"},{"type":"html","title":"Hotel, totale per il gruppo","html":"\u003cul>\u003cli>Santa Monica: 398 €\u003c/li>\u003cli>Las Vegas, LINQ: 396 €\u003c/li>\u003cli>Las Vegas, Bellagio: 707 €\u003c/li>\u003cli>Bryce, Ruby's Inn: 309 €\u003c/li>\u003cli>Page, Best Western: 722 €\u003c/li>\u003cli>Williams, Trailborn: 333 €\u003c/li>\u003cli>Las Vegas, Hilton Garden Inn: 257 €\u003c/li>\u003c/ul>"},{"type":"total","label":"Totale a persona (hotel 520 €, volo e auto 743 €)","value":"circa 1.263 €"}],"src":"Fonte: Itinerary LA.xlsx, 26 dicembre 2026."},{"title":"Ingressi ai parchi","icon":"doc","lead":"Per voi conviene \u003cb>un solo pass annuale per non residenti da 250 $\u003c/b>, che copre tutte le persone in un'auto privata.","blocks":[{"type":"list","items":["Senza pass, a Bryce Canyon e al Grand Canyon chi non risiede negli USA paga 100 $ a testa dai 16 anni in su, oltre al normale ingresso (a Bryce 35 $ per auto).","La tariffa è confermata anche per il 2027.","Antelope Canyon è su terra Navajo: il tour si paga a parte."]}],"src":"Fonti: \u003ca href=\"https://home.nps.gov/aboutus/nonresident-fees.htm\">National Park Service\u003c/a>, \u003ca href=\"https://www.doi.gov/pressreleases/department-interior-announces-2026-national-park-entrance-fee-policies-continue-2027\">Department of the Interior\u003c/a>, \u003ca href=\"https://horseshoebend.com/antelope-canyon/\">horseshoebend.com\u003c/a>. Rilevato il 26 dicembre 2026."}]};
+const LABELS={
+it:{prev:'◀ Prec.',next:'Succ. ▶',all:'Tutto il viaggio',day:'Giorno',dayOf:'Giorno {n} di {t}',days:'giorni',night:'notte',nights:'notti',stop:'Tappa',dates:'Date',length:'Durata',trip:'Viaggio',hotel:'Hotel',acts:'Attività e note',noTrip:'Nessuno spostamento',noStay:'Nessun pernottamento',tbd:'Da definire',same:'Stesso alloggio:',free:'Tempo libero',inc:'incluso',opt:'facoltativo',note:'nota',est:'stima',info:'Incluso / escluso e note',na:'non cercato',dark:'Mappa scura',sat:'Satellite',noMap:'Per vedere la mappa serve internet. Il programma è comunque consultabile.',roads:'Percorsi',road:'strada',jeep:'4x4',bus:'bus',train:'treno',boat:'barca',flight:'volo',walk:'a piedi',bike:'bici'},
+en:{prev:'◀ Prev',next:'Next ▶',all:'Whole trip',day:'Day',dayOf:'Day {n} of {t}',days:'days',night:'night',nights:'nights',stop:'Stop',dates:'Dates',length:'Length',trip:'Travel',hotel:'Hotel',acts:'Activities and notes',noTrip:'No travel',noStay:'No overnight stay',tbd:'To be decided',same:'Same place:',free:'Free time',inc:'included',opt:'optional',note:'note',est:'estimate',info:'Included / not included and notes',na:'not searched',dark:'Dark map',sat:'Satellite',noMap:'The map needs an internet connection. The day-by-day plan still works.',roads:'Routes',road:'road',jeep:'4x4',bus:'bus',train:'train',boat:'boat',flight:'flight',walk:'on foot',bike:'bike'}};
+const lang=D.lang||'it',T={...LABELS.en,...LABELS[lang],...D.labels};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const HEX={road:'#ffd60a',jeep:'#ff8c42',bus:'#ffb3c6',train:'#c77dff',boat:'#00f5d4',flight:'#ffffff',walk:'#80ed99',bike:'#b5e48c'};
+// one theme per trip: bg, bg2 = panel, deep = dark labels; ink = text (dark on a light panel); tint, sat = colour of the dark map; stops = pin colours
+const THEMES={
+notte:{bg:'#1b2350',bg2:'#222c62',deep:'#0f1a33',mute:'#9aa5d6',accent:'#6fd0ff',tint:140,sat:1.6,stops:['#f43f5e','#a3e635','#818cf8','#38bdf8','#fb923c','#e879f9','#34d399','#f9a8d4']},
+deserto:{bg:'#3b1a4d',bg2:'#7a3226',deep:'#210d2b',mute:'#e3bfc4',accent:'#ffc06b',tint:338,sat:2.6,stops:['#ff7a59','#5eead4','#f0abfc','#7dd3fc','#bef264','#fda4af','#c4b5fd','#86efac']},
+foresta:{bg:'#12302a',bg2:'#194038',deep:'#0a1f1b',mute:'#9cc7b8',accent:'#8ef0b0',tint:105,sat:1.4,stops:['#fb7185','#a78bfa','#38bdf8','#f0abfc','#fb923c','#bef264','#f9a8d4','#67e8f9']},
+artico:{bg:'#15293d',bg2:'#1d3850',deep:'#0c1926',mute:'#a3bfd3',accent:'#a5f3fc',tint:170,sat:1.1,stops:['#c084fc','#f472b6','#60a5fa','#4ade80','#fb7185','#a5b4fc','#fb923c','#e9d5ff']},
+tropicale:{bg:'#0b3644',bg2:'#104858',deep:'#062129',mute:'#9accd6',accent:'#ff9e7a',tint:130,sat:2.2,stops:['#ff5d8f','#c084fc','#a3e635','#60a5fa','#fb923c','#f9a8d4','#4ade80','#fca5a5']},
+vulcano:{bg:'#3d0c16',bg2:'#5e121c',deep:'#22060b',mute:'#e8b0b0',accent:'#ffa07a',tint:312,sat:2.6,stops:['#38bdf8','#fb923c','#a3e635','#f0abfc','#2dd4bf','#fda4af','#c4b5fd','#93c5fd']},
+agrumi:{bg:'#983204',bg2:'#a83c08',deep:'#331003',ink:'#fffaf5',mute:'#ffe0c7',accent:'#ffe45c',tint:345,sat:2.4,stops:['#5eead4','#ff8fab','#bef264','#7dd3fc','#f0abfc','#fdba74','#c4b5fd','#86efac']},
+papavero:{bg:'#a80f22',bg2:'#b8182a',deep:'#36040b',ink:'#fff7f5',mute:'#ffd9d6',accent:'#ffe066',tint:318,sat:2.4,stops:['#7dd3fc','#ffb44d','#bef264','#f0abfc','#5eead4','#fda4af','#c4b5fd','#93c5fd']},
+tramonto:{bg:'#8e1440',bg2:'#a84008',deep:'#30081a',ink:'#fff8f2',mute:'#ffdccb',accent:'#ffdd57',tint:330,sat:2.4,stops:['#5eead4','#fb923c','#7dd3fc','#f9a8d4','#bef264','#c4b5fd','#fda4af','#86efac']},
+metropoli:{bg:'#23124f',bg2:'#351b73',deep:'#130930',mute:'#b9aee6',accent:'#ff8ad8',tint:222,sat:2.4,stops:['#ff4d8d','#4cc9f0','#b8f34a','#ff9f1c','#5eead4','#f9a8d4','#93c5fd','#e0aaff']}};
+const TH=typeof D.theme==='object'&&D.theme?{...THEMES[D.theme.base||'notte'],...D.theme}:THEMES[D.theme]||THEMES.notte;
+['bg','bg2','deep','ink','mute','accent'].forEach(k=>TH[k]&&document.documentElement.style.setProperty('--'+k,TH[k]));
+document.documentElement.style.setProperty('--tint',TH.tint+'deg');document.documentElement.style.setProperty('--sat',TH.sat);
+Object.assign(HEX,TH.modes);
+const DASH={boat:'8 8',flight:'2 9',walk:'3 7',train:'14 5'};
+const ROAD=['road','jeep','bus'];
+const svg=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
+const I={
+car:svg('<path d="M3 16v-4l2-5h14l2 5v4zM3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>'),
+rail:svg('<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4M9 14h.1M15 14h.1"/>'),
+boat:svg('<path d="M3 15h18l-3 5H6zM12 3v12M12 4l6 8h-6"/>'),
+plane:svg('<path d="M12 2c1 0 1.5 1 1.5 2v5l7.5 4.5v2l-7.5-2.3v4.5l2.2 1.8V21L12 20l-3.7 1v-1.5l2.2-1.8v-4.5L3 15.5v-2L10.5 9V4c0-1 .5-2 1.5-2z"/>'),
+foot:svg('<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7-2-3 1-4 3 3 4 1M12 14l4 3 1 4M10 8l-3 3v3"/>'),
+trip:svg('<path d="M4 19c6 0 2-14 8-14s2 14 8 14"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="19" r="1.5"/>'),
+bed:svg('<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-8v6"/><circle cx="6.5" cy="12" r="1.5"/>'),
+act:svg('<path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/>'),
+sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/>'),
+money:svg('<rect x="2" y="6" width="20" height="12" rx="1"/><circle cx="12" cy="12" r="3"/>'),
+info:svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.1"/>')};
+I.doc=I.act;
+const HEAD={road:I.car,jeep:I.car,bus:I.car,train:I.rail,boat:I.boat,flight:I.plane,walk:I.foot,bike:I.foot};
+
+// ---------- derived data ----------
+const P=D.places,days=D.days,last=days.length-1;
+const PALETTE=TH.stops;
+const sleeps=i=>days[i].night??(i<last||!!days[i].stay);
+const visited=[...new Set(days.map(d=>d.place))];
+[...visited,...Object.keys(P).filter(id=>!visited.includes(id))].filter(id=>P[id].kind!=='excursion').forEach((id,k)=>{P[id].n=k+1;P[id].color=P[id].color||PALETTE[k%PALETTE.length]});
+const date=i=>{const d=new Date(D.start+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);return d};
+const fmt=(i,o)=>D.start?new Intl.DateTimeFormat(lang,{timeZone:'UTC',...o}).format(date(i)):'';
+const nightsTxt=n=>n+' '+(n===1?T.night:T.nights);
+const total=days.filter((d,i)=>sleeps(i)).length;
+
+// ---------- header and day cards (they work even without the map) ----------
+$('title').textContent=D.title;$('subtitle').textContent=D.subtitle||'';
+const ymd={day:'numeric',month:'short'};
+const kpis=[...(D.start?[[T.dates,fmt(0,ymd)+' – '+fmt(last,{...ymd,year:'numeric'})]]:[]),[T.length,`${days.length} ${T.days} / ${nightsTxt(total)}`],...(D.kpis||[])];
+$('kpis').innerHTML=kpis.map(k=>`<div class="kpi">${esc(k[0])}<b>${esc(k[1])}</b></div>`).join('');
+['prev','next','all'].forEach(k=>$(k).textContent=T[k]);
+const used=[...new Set(days.flatMap(d=>(d.legs||[]).map(l=>l.mode)))];
+$('legend').innerHTML=used.map(m=>`<span><i style="border-color:${HEX[m]};border-top-style:${DASH[m]?'dashed':'solid'}"></i>${esc(T[m])}</span>`).join('');
+const legInfo=l=>[l.time&&`<b>${esc(l.time)}</b>${l.est?`<span class="tag">${esc(T.est)}</span>`:''}`,l.km&&esc(l.km)].filter(Boolean).join(' · ');
+let stay=null,stayPlace=null;
+$('days').innerHTML=days.map((d,i)=>{
+  let hotel;
+  if(!sleeps(i)){hotel=`<span class="none">${esc(T.noStay)}</span>`;stay=null}
+  else if(d.stay){stay=d.stay;stayPlace=d.place;hotel=esc(stay.name)+(stay.detail?` <span class="note">· ${esc(stay.detail)}</span>`:'')}
+  else if(stay&&stayPlace===d.place)hotel=`<span class="note">${esc(T.same)}</span> ${esc(stay.name)}`;
+  else{stay=null;hotel=`<span class="none">${esc(T.tbd)}</span>`}
+  const legs=d.legs||[],acts=d.acts||[],col=P[d.place].color||'#fff';
+  const trip=legs.map(l=>`<div class="leg"><span class="mode" style="background:${HEX[l.mode]}">${esc(T[l.mode])}</span>${esc(l.from)} → ${esc(l.to)}${legInfo(l)?': '+legInfo(l):''}${l.opt?`<span class="tag opt">${esc(T.opt)}</span>`:''}${l.note?`<div class="note">${esc(l.note)}</div>`:''}</div>`).join('')||`<span class="none">${esc(T.noTrip)}</span>`;
+  const list=acts.length?`<ol>${acts.map(a=>`<li>${esc(a[0])}${a[1]?`<span class="tag ${esc(a[1])}">${esc(T[a[1]]||a[1])}</span>`:''}</li>`).join('')}</ol>`:`<span class="none">${esc(T.free)}</span>`;
+  const sec=(ic,lab,h)=>`<div class="sec">${ic}<div><div class="lab">${esc(lab)}</div>${h}</div></div>`;
+  return `<div class="day" id="day-${i}" data-i="${i}"><div class="dnum"><small>${esc(T.day)}</small><b>${String(i+1).padStart(2,'0')}</b><div class="dt">${esc(fmt(i,{weekday:'short',day:'numeric',month:'long'}))}</div><span class="dot" style="background:${col};box-shadow:0 0 8px ${col}"></span></div>
+  <div class="box"><span class="ic">${legs.length?HEAD[legs[0].mode]:I.bed}</span><h3>${esc(d.title)}</h3>${sec(I.trip,T.trip,trip)}${sec(I.bed,T.hotel,hotel)}${sec(I.act,T.acts,list)}</div></div>`}).join('');
+
+// ---------- optional sections ----------
+const num=n=>typeof n==='number'?new Intl.NumberFormat(lang,{useGrouping:'always'}).format(n):esc(n);
+const pct=(v,a,b)=>Math.max(0,Math.min(100,(v-a)/(b-a)*100));
+const h4=b=>b.title?`<h4>${esc(b.title)}${b.sub?`<span>${esc(b.sub)}</span>`:''}</h4>`:'';
+const BLOCK={
+  html:b=>b.html,
+  list:b=>`<ul>${b.items.map(x=>`<li>${x}</li>`).join('')}</ul>`,
+  total:b=>`<div class="tot"><span>${esc(b.label)}</span><b>${esc(b.value)}</b></div>`,
+  cards:b=>`<div class="cmp">${b.items.map(o=>`<div class="opt-card ${o.best?'best':''}"><div class="lab">${esc(o.k)}</div><div class="v">${esc(o.v)}</div><div class="d">${esc(o.d)}</div></div>`).join('')}</div>`,
+  timeline:b=>`<div>${b.rows.map(s=>`<div class="seg ${s.wait?'wait':''}"><div class="h">${esc(s.h)}</div><div class="p"></div><div>${esc(s.t)}</div></div>`).join('')}</div>`,
+  bars:b=>{const max=Math.max(1,...b.rows.flatMap(r=>r.v.map(v=>v||0))),col=k=>b.series?.[k]?.color||['var(--accent)','var(--ink)','var(--mute)'][k%3];
+    return `<div class="legend" style="padding-bottom:6px">${(b.series||[]).map((s,k)=>`<span><i style="border-color:${col(k)}"></i>${esc(s.name)}</span>`).join('')}</div>`+b.rows.map(r=>`<div class="frow"><b>${esc(r.label)}</b><div>${r.v.map((v,k)=>v==null?`<div class="fbar none">${esc(T.na)}</div>`:`<div class="fbar"><i style="width:${v/max*65}%;background:${col(k)}"></i><b>${num(v)}${esc(b.unit||'')}</b></div>`).join('')}</div></div>`).join('')},
+  meters:b=>{const g=`style="grid-template-columns:44px repeat(${b.cols.length},minmax(0,1fr))"`;
+    const cell=(c,v)=>{if(v==null)return '<div class="none">–</div>';const u=esc(c.unit||'');
+      return c.range?`<div><b>${num(v[0])}${u} – ${num(v[1])}${u}</b><div class="bar"><i style="left:${pct(v[0],...c.range)}%;width:${pct(v[1],...c.range)-pct(v[0],...c.range)}%;background:linear-gradient(90deg,#6fd0ff,#ffb703)"></i></div></div>`
+      :`<div><b>${num(v)}${u}</b><div class="bar"><i style="left:0;width:${pct(v,0,c.max||100)}%;background:${c.color||'var(--accent)'}"></i></div></div>`};
+    return `<div class="mrow head" ${g}><div></div>${b.cols.map(c=>`<div>${esc(c.label)}</div>`).join('')}</div>`+b.rows.map(r=>`<div class="mrow" ${g}><b>${esc(r.label)}</b>${b.cols.map((c,k)=>cell(c,r.v[k])).join('')}</div>`).join('')}
+};
+const section=s=>`<details class="xsec"><summary><span class="ic">${I[s.icon]||I.info}</span><h2>${esc(s.title)}</h2></summary>${s.lead?`<p class="lead">${s.lead}</p>`:''}${(s.blocks||[]).map(b=>`<div class="blk">${h4(b)}${BLOCK[b.type](b)}</div>`).join('')}${s.src?`<div class="src">${s.src}</div>`:''}</details>`;
+$('extra').innerHTML=[...(D.info?[{title:T.info,icon:'info',blocks:[{type:'html',html:D.info}]}]:[]),...(D.sections||[])].map(section).join('');
+
+// ---------- map ----------
+const legLayers=[];
+let map=null,allBounds=null,cur=-1;
+const mobile=()=>matchMedia('(max-width:860px)').matches;
+const cs=Object.values(P).map(p=>p.c),lats=cs.map(c=>c[0]),lons=cs.map(c=>c[1]);
+const cosLat=Math.cos((Math.min(...lats)+Math.max(...lats))/2*Math.PI/180);
+const reach=Math.max(.15,.22*Math.hypot(Math.max(...lats)-Math.min(...lats),(Math.max(...lons)-Math.min(...lons))*cosLat));
+// "@NE" = a point outside the trip, on that side of the leg's other end
+const stub=(dir,c)=>{const y=dir.includes('N')?1:dir.includes('S')?-1:0,x=dir.includes('E')?1:dir.includes('W')?-1:0,k=reach/Math.hypot(x,y);return [c[0]+y*k,c[1]+x*k/cosLat]};
+const points=l=>{const real=l.path.map(x=>typeof x!=='string'?x:x[0]==='@'?null:P[x].c);return real.map((c,i)=>c||stub(l.path[i].slice(1),real[i?i-1:i+1]))};
+const PLANE=a=>`<div class="plane" style="transform:rotate(${a}deg)">${I.plane.replace('<path','<path fill="#fff" stroke="#fff"')}</div>`;
+function initMap(){
+  map=L.map('map');
+  const esri='https://server.arcgisonline.com/ArcGIS/rest/services/';
+  const dark=L.layerGroup([L.tileLayer(esri+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:16,className:'tint'}),L.tileLayer(esri+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,opacity:.6})]).addTo(map);
+  const sat=L.tileLayer(esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri, Maxar',maxZoom:18});
+  L.control.layers({[T.dark]:dark,[T.sat]:sat},null,{position:'topright'}).addTo(map);
+  if(used.some(m=>ROAD.includes(m)))map.attributionControl.addAttribution(esc(T.roads)+' &copy; OpenStreetMap, OSRM');
+  allBounds=L.latLngBounds(cs);
+  days.forEach((d,i)=>(d.legs||[]).forEach(l=>{
+    const pts=l.geom||points(l),color=HEX[l.mode],tip=`${esc(l.from)} → ${esc(l.to)}<br>${legInfo(l)}`;
+    const glow=l.mode==='flight'?null:L.polyline(pts,{color,weight:12,opacity:.18,interactive:false}).addTo(map);
+    const pl=L.polyline(pts,{color,weight:4,opacity:.95,dashArray:DASH[l.mode]}).addTo(map).bindTooltip(tip,{sticky:true}).on('click',()=>select(i,true));
+    pts.forEach(p=>allBounds.extend(p));
+    if(l.mode==='flight'){
+      const n=pts.length-1,inbound=String(l.path[0])[0]==='@',a=pts[inbound?0:n-1],b=pts[inbound?1:n];
+      const ang=Math.atan2((b[1]-a[1])*cosLat,b[0]-a[0])*180/Math.PI,out=inbound||String(l.path[n])[0]==='@';
+      // internal flights: plane just before the arrival pin, so that the pin does not cover it
+      const at=out?pts[inbound?0:n]:[a[0]+(b[0]-a[0])*.7,a[1]+(b[1]-a[1])*.7];
+      L.marker(at,{icon:L.divIcon({className:'',html:PLANE(ang),iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindTooltip(tip,{direction:'top'}).on('click',()=>select(i,true));
+    }
+    const o={day:i,pl,l};legLayers.push(o);
+    if(ROAD.includes(l.mode)&&!l.geom&&!l.path.some(x=>String(x)[0]==='@'))missing.push({o,glow,pts});
+  }));
+  Object.entries(P).forEach(([id,p])=>{
+    const small=p.kind==='excursion';
+    const icon=small?L.divIcon({className:'',html:`<div class="pin small" id="pin-${esc(id)}"></div>`,iconSize:[16,16],iconAnchor:[8,8]})
+      :L.divIcon({className:'',html:`<div class="pinwrap" style="--c:${esc(p.color)}"><div class="pin" id="pin-${esc(id)}" style="background:${esc(p.color)}">${p.n}</div><div class="pinname ${p.side==='left'?'left':''}">${esc(p.short||p.name)}</div></div>`,iconSize:[34,34],iconAnchor:[17,17]});
+    const nn=days.filter((d,i)=>d.place===id&&sleeps(i)).length;
+    L.marker(p.c,{icon,zIndexOffset:small?0:1000}).addTo(map).bindTooltip(`${p.n?esc(T.stop)+' '+p.n+': ':''}<b>${esc(p.name)}</b>${nn?' · '+esc(nightsTxt(nn)):''}`,{direction:'top',offset:[0,-14]})
+     .on('click',()=>{const own=i=>days[i].place===id||(days[i].focus||[]).includes(id)||(days[i].legs||[]).some(l=>l.path.includes(id));
+       const all=days.map((d,i)=>i),i=all.find(i=>days[i].place===id)??all.find(own);if(i!=null)select(i,true)});
+  });
+  map.fitBounds(allBounds,{padding:[40,40]});
+  addRoads();
+}
+// roads not computed when the page was built: ask OSRM now, one per second; the straight line stays if it fails
+const missing=[];
+async function addRoads(){
+  for(const {o,glow,pts} of missing){
+    try{
+      const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p[1]+','+p[0]).join(';')+'?overview=full&geometries=geojson');
+      const j=await r.json();if(j.code!=='Ok')continue;
+      o.l.geom=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+      o.pl.setLatLngs(o.l.geom);glow.setLatLngs(o.l.geom);
+    }catch(e){return}
+    await new Promise(r=>setTimeout(r,1000));
+  }
+}
+function mark(i){
+  document.querySelectorAll('.day').forEach(e=>e.classList.toggle('active',+e.dataset.i===i));
+  document.querySelectorAll('.pin').forEach(e=>e.classList.remove('on'));
+  legLayers.forEach(o=>{const on=o.day===i;o.pl.setStyle({weight:on?7:4,opacity:i<0?.95:on?1:.45});if(on)o.pl.bringToFront()});
+}
+function select(i,scroll){
+  cur=i;const d=days[i];mark(i);
+  $('pin-'+d.place)?.classList.add('on');
+  $('pos').textContent=T.dayOf.replace('{n}',i+1).replace('{t}',days.length);
+  if(map){
+    const pts=(d.legs||[]).flatMap(l=>l.geom||points(l)).concat((d.focus||[d.place]).map(id=>P[id].c));
+    map.flyToBounds(L.latLngBounds(pts),{padding:[60,60],maxZoom:pts.length>1?15:10,duration:.8});
+  }
+  if(scroll)$('day-'+i).scrollIntoView({behavior:'smooth',block:mobile()?'start':'center'});
+}
+function resetAll(){cur=-1;mark(-1);$('pos').textContent='';map?.flyToBounds(allBounds,{padding:[40,40],duration:.8})}
+if(window.L)initMap();else{$('map').className='nomap';$('map').textContent=T.noMap}
+document.querySelectorAll('.day').forEach(e=>e.addEventListener('click',()=>select(+e.dataset.i,false)));
+$('prev').onclick=()=>select(Math.max(0,cur-1),true);
+$('next').onclick=()=>select(Math.min(last,cur+1),true);
+$('all').onclick=resetAll;
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click();if(e.key==='Escape')resetAll()});
+</script>
+</body>
+</html>
