@@ -3,32 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Viaggio Mozambico 2027</title>
+<title>I nostri viaggi 2027</title>
 <style>
 body{margin:0;min-height:100vh;font-family:"Montserrat","Segoe UI",system-ui,sans-serif;background:linear-gradient(180deg,#1b2350,#222c62);color:#eef1ff;display:flex;flex-direction:column;align-items:center;padding:48px 20px;box-sizing:border-box}
-h1{letter-spacing:.08em;text-transform:uppercase;margin:0;font-size:26px}
-p.sub{color:#6fd0ff;margin:6px 0 36px}
+h1{text-align:center;letter-spacing:.08em;text-transform:uppercase;margin:0;font-size:26px}
+p.sub{text-align:center;color:#6fd0ff;margin:6px 0 36px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;width:100%;max-width:760px}
 a.card{display:block;border:1px solid rgba(220,228,255,.55);border-radius:2px;padding:22px;color:inherit;text-decoration:none;transition:background .15s,border-color .15s}
 a.card:hover{background:rgba(111,208,255,.07);border-color:#6fd0ff}
 .lab{font-size:11px;letter-spacing:.15em;color:#9aa5d6}
-h2{margin:6px 0 10px;font-size:18px}
+h3{margin:6px 0 10px;font-size:18px}
+.trip{width:100%;max-width:760px;margin-bottom:44px}
+.period{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6fd0ff}
+.dest{margin:4px 0;font-size:22px}
+.info{margin:0 0 16px;font-size:14px;color:#cfd6f5}
 .price{font-size:28px;font-weight:800;color:#6fd0ff}
 ul{padding-left:18px;font-size:13px;line-height:1.6;color:#cfd6f5}
 </style>
 </head>
 <body>
-<h1>Viaggio Mozambico 2027</h1>
-<p class="sub">Gruppo di 8 · partenza 27 giugno 2027</p>
+<h1>I nostri viaggi 2027</h1>
+<p class="sub">Itinerari interattivi per periodo e destinazione</p>
+
+<section class="trip">
+<div class="period">Aprile 2027</div>
+<h2 class="dest">Stati Uniti · Las Vegas e i parchi</h2>
+<p class="info">Gruppo di 6 · dal 2 all'11 aprile 2027</p>
+<div class="grid">
+ <a class="card" href="las_vegas.html">
+  <div class="lab">ITINERARIO</div><h3>Las Vegas e i parchi on the road</h3>
+  <div class="price">circa 1.263 €</div><ul><li>A persona: volo, auto e hotel</li><li>9 giorni / 8 notti, più il rientro in volo</li><li>Bryce Canyon, Antelope Canyon e Grand Canyon</li><li>Los Angeles → Las Vegas → Bryce → Page → Grand Canyon → Las Vegas</li></ul>
+ </a>
+</div>
+</section>
+
+<section class="trip">
+<div class="period">Giugno – luglio 2027</div>
+<h2 class="dest">Mozambico</h2>
+<p class="info">Gruppo di 8 · partenza 27 giugno 2027 · due opzioni a confronto</p>
 <div class="grid">
  <a class="card" href="opzione_A_weroad_mozambico_sudafrica.html">
-  <div class="lab">OPZIONE A</div><h2>Mozambico + Sudafrica (programma WeRoad)</h2>
+  <div class="lab">OPZIONE A</div><h3>Mozambico + Sudafrica (programma WeRoad)</h3>
   <div class="price">1.690 €</div><ul><li>12 giorni / 11 notti</li><li>Safari al Kruger (Sudafrica)</li><li>Maputo → costa → Vilankulos → Tofo → Maputo</li></ul>
  </a>
  <a class="card" href="opzione_B_full_mozambico.html">
-  <div class="lab">OPZIONE B</div><h2>Full Mozambico mare + safari</h2>
+  <div class="lab">OPZIONE B</div><h3>Full Mozambico mare + safari</h3>
   <div class="price">2.390 €</div><ul><li>14 giorni / 13 notti, viaggio privato</li><li>Safari a Gorongosa, villa privata a Vilankulos</li><li>Beira → Gorongosa → Vilankulos → Tofo → Maputo</li></ul>
  </a>
 </div>
+</section>
 </body>
 </html>
