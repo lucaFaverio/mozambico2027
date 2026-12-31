@@ -6,7 +6,7 @@ Itinerari interattivi (mappa + programma giorno per giorno), raggruppati per per
 
 ## Aprile 2027 · Stati Uniti
 
-- `las_vegas.html`: Las Vegas e i parchi on the road, circa 1.263 €/pers.
+- `las_vegas.html`: Las Vegas e i parchi on the road, circa 1.315 €/pers.
 
 ## Giugno – luglio 2027 · Mozambico
 
