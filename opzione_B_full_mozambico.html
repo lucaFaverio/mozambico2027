@@ -90,12 +90,12 @@ details ul{padding-left:18px}
 .wnote{font-size:11.5px;color:var(--mute);line-height:1.5;margin-top:10px}
 .wnote b{color:var(--ink)}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}
-.opt{border:1px solid var(--soft);border-radius:2px;padding:10px 12px}
-.opt.best{border-color:#80ed99;background:rgba(128,237,153,.06)}
-.opt .k{font-size:10px;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
-.opt .v{font-size:22px;font-weight:800;color:var(--accent);margin:2px 0}
-.opt.best .v{color:#80ed99}
-.opt .d{font-size:11.5px;color:var(--mute);line-height:1.45}
+.opt-card{border:1px solid var(--soft);border-radius:2px;padding:10px 12px}
+.opt-card.best{border-color:#80ed99;background:rgba(128,237,153,.06)}
+.opt-card .k{font-size:10px;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+.opt-card .v{font-size:22px;font-weight:800;color:var(--accent);margin:2px 0}
+.opt-card.best .v{color:#80ed99}
+.opt-card .d{font-size:11.5px;color:var(--mute);line-height:1.45}
 .frow{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;font-size:11.5px;padding:5px 0;border-top:1px solid var(--soft)}
 .frow .dt{font-weight:700}
 .fbar{display:flex;align-items:center;gap:6px;margin:2px 0}
@@ -173,9 +173,11 @@ D.days.forEach((d,i)=>{(d.legs||[]).forEach(l=>{
   pl.on('click',()=>select(i,true));
   if(l.mode==='flight'){
     const outbound=typeof l.path[0]==='string';
-    const far=outbound?pts[pts.length-1]:pts[0], near=outbound?pts[0]:pts[pts.length-1];
+    const internal=outbound&&typeof l.path[l.path.length-1]==='string';
+    let far=outbound?pts[pts.length-1]:pts[0], near=outbound?pts[0]:pts[pts.length-1];
     const from=outbound?near:far,to=outbound?far:near;
     const ang=Math.atan2(to[1]-from[1],to[0]-from[0])*180/Math.PI;
+    if(internal)far=[from[0]+(to[0]-from[0])*.55,from[1]+(to[1]-from[1])*.55];
     L.marker(far,{icon:L.divIcon({className:'',html:PLANE(ang),iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map)
      .bindTooltip(`${l.from} → ${l.to}<br><b>${l.time}</b>`,{direction:'top'}).on('click',()=>select(i,true));
   }
@@ -238,7 +240,7 @@ function renderFlights(F){
   const bar=(v,c)=>v?`<div class="fbar"><i style="width:${v/max*70}%;background:${c}"></i><span><b>${eur(v)}</b></span></div>`:`<div class="fbar"><span style="color:var(--mute)">non cercato</span></div>`;
   const tl=s=>`<div class="seg ${s.wait?'wait':''}"><div class="h">${s.h}</div><div class="dotc"></div><div>${s.t}</div></div>`;
   return `<details class="xsec"><summary><span class="ic">${SVGS.plane}</span><h2>Voli</h2></summary><p class="lead">${F.lead}</p>
-   <div class="cmp">${F.options.map(o=>`<div class="opt ${o.best?'best':''}"><div class="k">${o.k}</div><div class="v">${o.v}</div><div class="d">${o.d}</div></div>`).join('')}</div>
+   <div class="cmp">${F.options.map(o=>`<div class="opt-card ${o.best?'best':''}"><div class="k">${o.k}</div><div class="v">${o.v}</div><div class="d">${o.d}</div></div>`).join('')}</div>
    <div class="fleg"><span><i style="background:#6fd0ff"></i>biglietto unico</span><span><i style="background:#80ed99"></i>via Johannesburg</span><span>prezzo a persona, andata e ritorno</span></div>
    ${F.prices.map(p=>`<div class="frow"><div class="dt">${p.d}</div><div>${bar(p.unico,'#6fd0ff')}${bar(p.jnb,'#80ed99')}</div></div>`).join('')}
    <div class="tl"><div class="t">${F.tlTitle}</div>${F.out.map(tl).join('')}<div class="t">Ritorno</div>${F.back.map(tl).join('')}</div>
